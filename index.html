@@ -490,6 +490,11 @@ body.g-drag iframe{pointer-events:none}
 /* "Na véspera" + fluxos de decisão + prosa recolhida (17/11/2026) */
 .lesson .call.vespera{background:var(--surface);box-shadow:0 0 0 2px var(--accent) inset;font-size:calc(15px * var(--fs));padding:14px 16px} .lesson .call.vespera .ct{color:var(--accent);font-size:12px}
 .lesson .call.vespera ul{padding-left:18px} .lesson .call.vespera li{margin:5px 0}
+/* "Mais cobrados" (29/11/2026): ranking por nº de provas; tocar abre as questões do conceito (data-act="lsnQs") */
+.rk{display:flex;flex-direction:column;gap:5px;margin:8px 0 12px} .rk .rk-h{font-size:12px;color:var(--muted);margin:4px 0 0}
+.rk button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);font:inherit;cursor:pointer;min-height:40px}
+.rk button:hover{border-color:var(--accent)} .rk .rk-n{font-weight:700;color:var(--accent);min-width:38px;font-variant-numeric:tabular-nums} .rk .rk-t{flex:1;min-width:0} .rk .rk-q{color:var(--muted);font-size:12px;white-space:nowrap}
+.rk .rk-one{display:flex;flex-wrap:wrap;gap:6px} .rk .rk-one button{width:auto;min-height:34px;padding:5px 10px;font-size:13px;border-radius:999px}
 /* "Não confundir" (23/11/2026): tabela de pares que a banca troca, sempre no fim do arquivo; aparece mesmo com a lição recolhida */
 /* apostila (25/11/2026): perguntas-guia, exemplo resolvido, pare e responda, questão de prova no meio do texto */
 .lesson .call.guia{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent) inset} .lesson .call.guia .ct{color:var(--accent)} .lesson .call.guia ol{margin:4px 0;padding-left:20px} .lesson .call.guia li{margin:4px 0}
@@ -4162,6 +4167,7 @@ document.addEventListener("click", async e=>{
   if(act==="sqGo") return sqGo(Number(a.dataset.i));
   if(act==="sqFlag"){ const s=S.session, i=Number(a.dataset.i), it=s?.items?.[i]; if(!it) return; const on=exrFlag(it.id); a.setAttribute("aria-pressed",String(!!on)); a.querySelector("span").textContent=on?T2("Dúvida","Unsure"):T2("Marcar dúvida","Flag"); const st=$("#sqstrip"); if(st){ const x=st.scrollLeft; st.innerHTML=sqStrip(s); st.scrollLeft=x; } return; }
   if(act==="exRedo"){ const ex=a.dataset.ex; return startRedo(exrRedo(ex),ex+" · "+T2("erradas e 🚩","missed & 🚩"),"ex"); }
+  if(act==="lsnQs"){ const L=(a.dataset.qs||"").split(",").map(x=>S.qs.get(x.trim())).filter(Boolean); return startRedo(L,"🔥 "+(a.dataset.l||T2("Mais cobrados","Most tested")),"rank"); }
   if(act==="exFinal") return startRedo(exrFinal(),"🏁 "+T2("Rodada final","Final round")+" · "+nm(curDisc()),"final");
   if(act==="exZero"){ const ex=a.dataset.ex; return arm(a,T2("Zerar? toque de novo","Reset? tap again"),()=>{ exrZero(ex); toast(T2("Histórico desta prova zerado","Exam history reset")); render(); }); }
   if(act==="sqExam"){ const s=S.session, x=s&&sqExSib(s,Number(a.dataset.d)); if(!x) return; const q=S.qs.get(s.items[0].id); if(q&&curDisc()?.id!==q.discipline){ set().disc=q.discipline; } return startFullExam(x.ex,s.mode==="sim"?"sim":"study"); }

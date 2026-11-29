@@ -621,9 +621,9 @@ nav.tabs button .tl{display:none}
 /* modo leitura da lição: só o texto (e a anotação) */
 body.lread #view>*:not(.lwrap){display:none!important}
 body.lread .lwrap{display:block!important}
-body.lread #view>.ann-surface:has(.lesson.rvv){display:block!important;max-width:var(--lrw,880px);margin:0 auto 12px} /* 29/11/2026: "Na véspera" da revisão final (com o ranking Mais cobrados) também no modo leitura */
+body.lread #view>.ann-surface:has(.lesson.rvv){display:block!important;max-width:var(--rvw,860px);margin:0 auto 12px} /* 29/11/2026: "Na véspera" da revisão final (com o ranking Mais cobrados) também no modo leitura */
 @media (max-width:1149.98px){ body.lread .ltoc,body.lread .lwrap>.gdrag{display:none!important} }
-body.lread .wrap:has(.lwrap){max-width:var(--lrw,860px)}
+body.lread .wrap:has(.lwrap){max-width:none} body.lread .lwrap>.ann-surface{width:100%;max-width:var(--lrw,860px);margin-left:auto;margin-right:auto;box-sizing:border-box} /* 29/11 v213: largura por parte (Na véspera × lição) */
 /* modo leitura em tela larga (tablet deitado/PC): índice lateral continua, recolhível com » (21/11) */
 @media (min-width:1150px){
   html body.lread .lwrap{display:grid!important}
@@ -631,11 +631,11 @@ body.lread .wrap:has(.lwrap){max-width:var(--lrw,860px)}
   body.lread .ltoc{top:64px;max-height:calc(100vh - 80px)}
   /* índice colado à borda direita; arrastar a divisória alarga o texto em vez de abrir espaço em branco (27/11) */
   html:not(.toc-off) body.lread .wrap:has(.lwrap){max-width:none}
-  html:not(.toc-off) body.lread .lwrap>.ann-surface{width:100%;max-width:var(--lrw,880px);justify-self:center}
+  html:not(.toc-off) body.lread .lwrap>.ann-surface{width:100%;max-width:880px;justify-self:center;left:0} /* com índice: só a divisória (como antes) */
 }
 /* modo leitura: margens arrastáveis (29/11/2026, pedido do Léo) — cada alça move só a sua borda: largura --lrw (gab.lrw) + deslocamento --lrx (gab.lrx) */
-body.lread #view>.ann-surface:has(.lesson.rvv),body.lread .lwrap>.ann-surface,body.lread .lwrap>article.lesson{position:relative;left:var(--lrx,0px)}
-.lrgrip{position:fixed;top:0;bottom:0;width:22px;z-index:30;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+body.lread #view>.ann-surface:has(.lesson.rvv){position:relative;left:var(--rvx,0px)} body.lread .lwrap>.ann-surface{position:relative;left:var(--lrx,0px)}
+.lrgrip{position:fixed;top:0;height:0;width:22px;z-index:30;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
 .lrgrip::after{content:"";width:5px;height:56px;border-radius:3px;background:var(--line);opacity:.9} .lrgrip:hover::after,.lrgrip.drag::after{background:var(--accent)}
 body.lrdrag{user-select:none;cursor:ew-resize}
 /* modo leitura: botões em coluna na margem esquerda do texto quando há espaço (27/11, pedido do Léo) */
@@ -742,7 +742,8 @@ html.toc-off .ltoc{display:none}
 html.toc-off .lwrap>.gdrag{display:none!important}
 .ltoc .tochide{display:none}
 /* tamanho da letra da lição (Léo, 29/11): --lfs multiplica o --fs só dentro da lição */
-:root{--fsl:calc(var(--fs,1) * var(--lfs,1))} .lesson{--fs:var(--fsl)}
+:root{--fsl:calc(var(--fs,1) * var(--lfs,1));--fsv:calc(var(--fs,1) * var(--vfs,1))} .lesson{--fs:var(--fsl)} .lesson.rvv{--fs:var(--fsv)} /* parte de cima (Na véspera da revisão) tem letra própria: --vfs (29/11 v213) */
+.vfsrow{display:none} body.lread #view>.vfsrow{display:flex!important;align-items:center;justify-content:flex-end;gap:6px;max-width:var(--rvw,860px);margin:0 auto 6px;position:relative;left:var(--rvx,0px)} .vfsrow .lfs-l{font:600 13px var(--f-ui);color:var(--ink-2)} .vfsrow .qfs-v{min-width:44px;text-align:center;font:600 13px var(--f-ui);color:var(--ink)}
 .ltoc .lfsrow{display:none} body.lread .ltoc .lfsrow{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 10px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
 .ltoc .lfsrow .lfs-l{flex:1;font:600 13px var(--f-ui);color:var(--ink-2)} .ltoc .lfsrow .qfs-v{min-width:44px;text-align:center;font:600 13px var(--f-ui);color:var(--ink)}
 #lreadBar .lfs-v{font:600 11px var(--f-ui);color:var(--ink);text-align:center;align-self:center;min-width:34px}
@@ -1267,7 +1268,7 @@ function mergeProg(base, p){ return {settings:Object.assign({},base.settings,p.s
    dia do histórico → o que tem mais respostas; simulados/contestações → união. "Zerar progresso" grava
    settings.resetAt e tudo que é anterior a ele é descartado dos dois lados. Configurações: as do aparelho
    que tem alterações ainda não enviadas (localSet), senão as da nuvem. */
-const NAV_SET=["qfs","lfs","per","disc","topic","sub","std","perP","stdP","discP","topicP","topicS","revScope"];
+const NAV_SET=["qfs","lfs","vfs","per","disc","topic","sub","std","perP","stdP","discP","topicP","topicS","revScope"];
 function syncMerge(L,R,localSet){ L=L||{}; R=R||{};
   const rs=Math.max(+L.settings?.resetAt||0,+R.settings?.resetAt||0), rsDay=rs?dayKey(new Date(rs)):"";
   const newer=(a,b)=>{ const o={}; for(const src of [a||{},b||{}]) for(const [k,v] of Object.entries(src)){ if(rs&&(+v?.ts||0)<rs) continue; const c=o[k]; if(!c||(+v?.ts||0)>(+c?.ts||0)) o[k]=v; } return o; };
@@ -1333,7 +1334,7 @@ function fmtTime(s){ s=Math.max(0,Math.round(s)); const m=Math.floor(s/60), r=s%
 let toastTimer=null;
 function toast(msg){ let el=$("#toast"); if(!el){el=document.createElement("div");el.id="toast";el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);} el.textContent=msg; el.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.hidden=true,2600); }
 function arm(btn, label, fn){ if(btn.dataset.armed){ delete btn.dataset.armed; fn(); return; } const old=btn.textContent; btn.dataset.armed="1"; btn.textContent=label; setTimeout(()=>{ if(btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=old; } },3000); }
-function applyTheme(){ const t=set().theme; const r=document.documentElement; if(t==="light"||t==="dark") r.setAttribute("data-theme",t); else r.removeAttribute("data-theme"); r.style.setProperty("--fs", set().fs||1); r.style.setProperty("--qfs", set().qfs||1); r.style.setProperty("--lfs", set().lfs||1); if(typeof applyLessonLight==="function") applyLessonLight(); }
+function applyTheme(){ const t=set().theme; const r=document.documentElement; if(t==="light"||t==="dark") r.setAttribute("data-theme",t); else r.removeAttribute("data-theme"); r.style.setProperty("--fs", set().fs||1); r.style.setProperty("--qfs", set().qfs||1); r.style.setProperty("--lfs", set().lfs||1); r.style.setProperty("--vfs", set().vfs||1); if(typeof applyLessonLight==="function") applyLessonLight(); }
 
 /* ---------- catalog / filters ---------- */
 // período: set().per = número (ex. 5) ou "all"; sem escolha → período da disciplina atual (ou o mais alto)
@@ -2939,34 +2940,40 @@ function lreadBarX(b){ try{ annPgPos(document.body.classList.contains("ann-lp"))
   if(vt){ b.style.left="max(8px,env(safe-area-inset-left,0px))"; b.style.right="auto"; b.style.top="calc(env(safe-area-inset-top,0px) + 12px)"; return; }
   b.style.left=""; b.style.right=r&&r.right<innerWidth-40?Math.max(12,Math.round(innerWidth-r.right+12))+"px":""; }
 addEventListener("resize",()=>lreadBarX());
-function lrwGet(){ try{ return +localStorage.getItem("gab.lrw")||0; }catch(_){ return 0; } }
-function lrwApply(){ const R=document.documentElement.style; let w=0,x=0; try{ w=+localStorage.getItem("gab.lrw")||0; x=+localStorage.getItem("gab.lrx")||0; }catch(_){}
-  if(w) R.setProperty("--lrw",w+"px"); else R.removeProperty("--lrw"); if(x) R.setProperty("--lrx",x+"px"); else R.removeProperty("--lrx"); }
-function lrCol(){ return document.querySelector("#view .lwrap>.ann-surface")||document.querySelector("#view .lwrap article.lesson"); }
-function lrBox(){ // borda externa do texto: coluna da lição + "Na véspera" da revisão (pode ser mais larga)
-  const E=[lrCol(),document.querySelector("#view>.ann-surface:has(.lesson.rvv)")].filter(e=>e&&e.offsetParent!==null); if(!E.length) return null;
-  const R=E.map(e=>e.getBoundingClientRect()); return {left:Math.min(...R.map(r=>r.left)),right:Math.max(...R.map(r=>r.right))}; }
+// Margens arrastáveis por parte (29/11/2026 v213, pedido do Léo): "Na véspera" da revisão (v: --rvw/--rvx) e lição (l: --lrw/--lrx) têm alças próprias,
+// presas às bordas da própria parte; com índice lateral a lição usa só a divisória, como antes.
+const LRP={v:{w:"rvw",x:"rvx"},l:{w:"lrw",x:"lrx"}};
+function lrwApply(){ const R=document.documentElement.style; for(const k in LRP){ for(const v of [LRP[k].w,LRP[k].x]){ let n=0; try{ n=+localStorage.getItem("gab."+v)||0; }catch(_){} if(n) R.setProperty("--"+v,n+"px"); else R.removeProperty("--"+v); } } }
+function lrCol(){ return document.querySelector("#view .lwrap>.ann-surface"); }
+function lrToc(){ const t=document.querySelector("#view .lwrap>.ltoc"); return !!(t&&!t.hidden&&t.offsetParent!==null&&t.getClientRects().length); }
+function lrPart(k){ const e=k==="v"?document.querySelector("#view>.ann-surface:has(.lesson.rvv)"):(lrToc()?null:lrCol()); return e&&e.offsetParent!==null&&e.getClientRects().length?e:null; }
 function lrGrip(){ const on=lreadOn(); let G=[...document.querySelectorAll(".lrgrip")]; if(!on){ G.forEach(g=>g.remove()); return; }
-  if(!lrCol()) return;
-  if(!G.length){ G=["l","r"].map(side=>{ const g=document.createElement("div"); g.className="lrgrip"; g.dataset.side=side; g.title=T2("Arraste para mover esta margem (toque duplo volta ao padrão)","Drag to move this margin (double-tap resets)");
-      g.addEventListener("pointerdown",e=>{ const col=lrCol(); if(!col) return; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("drag"); document.body.classList.add("lrdrag");
-        const D=document.documentElement.style, x0=e.clientX, w0=col.getBoundingClientRect().width, s0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lrx"))||0, L=side==="l";
+  if(!G.length){ G=[]; for(const k of ["v","l"]) for(const side of ["l","r"]){ const g=document.createElement("div"); g.className="lrgrip"; g.dataset.part=k; g.dataset.side=side; g.title=T2("Arraste para mover esta margem (toque duplo volta ao padrão)","Drag to move this margin (double-tap resets)");
+      g.addEventListener("pointerdown",e=>{ const col=lrPart(k); if(!col) return; e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("drag"); document.body.classList.add("lrdrag");
+        const P=LRP[k], D=document.documentElement.style, x0=e.clientX, w0=col.getBoundingClientRect().width, s0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--"+P.x))||0, L=side==="l";
         let w=w0,sh=s0;
-        const mv=ev=>{ const dx=ev.clientX-x0; w=Math.round(Math.max(420,Math.min(window.innerWidth-24,L?w0-dx:w0+dx))); sh=Math.round(s0+(L?w0-w:w-w0)/2);
-          D.setProperty("--lrw",w+"px"); D.setProperty("--lrx",sh+"px");
-          const r=col.getBoundingClientRect(), tc=document.querySelector("#view .lwrap>.ltoc"), lim=(tc&&tc.offsetParent!==null?tc.getBoundingClientRect().left-4:window.innerWidth-6);
-          if(r.left<6){ sh+=Math.round(6-r.left); D.setProperty("--lrx",sh+"px"); } else if(r.right>lim){ sh-=Math.round(r.right-lim); D.setProperty("--lrx",sh+"px"); }
+        const mv=ev=>{ const dx=ev.clientX-x0; w=Math.round(Math.max(420,Math.min(window.innerWidth-100,L?w0-dx:w0+dx))); sh=Math.round(s0+(L?w0-w:w-w0)/2);
+          D.setProperty("--"+P.w,w+"px"); D.setProperty("--"+P.x,sh+"px");
+          const r=col.getBoundingClientRect(), lo=72, hi=window.innerWidth-26; // fora da coluna de botões e com espaço para a alça direita
+          if(r.left<lo){ sh+=Math.round(lo-r.left); D.setProperty("--"+P.x,sh+"px"); } else if(r.right>hi){ sh-=Math.round(r.right-hi); D.setProperty("--"+P.x,sh+"px"); }
           lrGripPos(); };
-        const up=()=>{ g.classList.remove("drag"); document.body.classList.remove("lrdrag"); g.removeEventListener("pointermove",mv); try{ localStorage.setItem("gab.lrw",w); if(sh) localStorage.setItem("gab.lrx",sh); else localStorage.removeItem("gab.lrx"); }catch(_){} lrGripPos(); };
+        const up=()=>{ g.classList.remove("drag"); document.body.classList.remove("lrdrag"); g.removeEventListener("pointermove",mv); try{ localStorage.setItem("gab."+P.w,w); if(sh) localStorage.setItem("gab."+P.x,sh); else localStorage.removeItem("gab."+P.x); }catch(_){} lrGripPos(); };
         g.addEventListener("pointermove",mv); g.addEventListener("pointerup",up,{once:true}); g.addEventListener("pointercancel",up,{once:true}); });
-      g.addEventListener("dblclick",()=>{ try{ localStorage.removeItem("gab.lrw"); localStorage.removeItem("gab.lrx"); }catch(_){} lrwApply(); lrGripPos(); });
-      document.body.appendChild(g); return g; }); }
+      g.addEventListener("dblclick",()=>{ try{ localStorage.removeItem("gab."+LRP[k].w); localStorage.removeItem("gab."+LRP[k].x); }catch(_){} lrwApply(); lrGripPos(); });
+      document.body.appendChild(g); G.push(g); } }
   lrGripPos(); requestAnimationFrame(lrGripPos); }
-function lrGripPos(){ const r=lrBox(); if(!r) return;
-  document.querySelectorAll(".lrgrip").forEach(g=>{ g.style.left=(g.dataset.side==="l"?Math.max(0,r.left-24):Math.min(window.innerWidth-22,r.right+2))+"px"; }); }
+function lrGripPos(){ const H=window.innerHeight; const R={}; for(const k in LRP){ const e=lrPart(k); R[k]=e?e.getBoundingClientRect():null; }
+  document.querySelectorAll(".lrgrip").forEach(g=>{ const r=R[g.dataset.part]; const t=r?Math.max(r.top,8):0, b=r?Math.min(r.bottom,H-8):0;
+    if(!r||b-t<48){ g.style.display="none"; return; } g.style.display=""; g.style.top=t+"px"; g.style.height=(b-t)+"px";
+    g.style.left=(g.dataset.side==="l"?Math.max(0,r.left-24):Math.min(window.innerWidth-22,r.right+2))+"px"; }); }
 window.addEventListener("resize",()=>{ if(lreadOn()) lrGripPos(); });
+let lrScrollQ=0; window.addEventListener("scroll",()=>{ if(lrScrollQ||!document.querySelector(".lrgrip")) return; lrScrollQ=requestAnimationFrame(()=>{ lrScrollQ=0; lrGripPos(); }); },{passive:true,capture:true});
 lrwApply();
-function lreadBar(){ try{ topLsnSync(); }catch(_){} try{ lrGrip(); }catch(_){} try{ rkInit(); }catch(_){} let b=document.getElementById("lreadBar"); const rd=lreadOn(), fl=!rd&&S.view==="lesson"&&!!S.lbOff&&!!document.getElementById("lbtns")&&!topLsnOn();
+function vfsRow(){ // letra da parte de cima (Na véspera da revisão), separada da letra da lição (pedido do Léo, 29/11/2026)
+  const sf=document.querySelector("#view>.ann-surface:has(.lesson.rvv)"); let r=document.querySelector("#view>.vfsrow"); if(!sf){ if(r) r.remove(); return; }
+  if(!r){ r=document.createElement("div"); r.className="vfsrow"; sf.before(r); }
+  const v=Math.round((set().vfs||1)*100)+"%"; if(r.dataset.v!==v){ r.dataset.v=v; r.innerHTML=`<span class="lfs-l">${T2("Letra do Na véspera","Summary text size")}</span><button type="button" class="btn small ghost" data-act="lfs" data-k="v" data-d="-1" aria-label="${T2("Diminuir letra","Smaller text")}">A−</button><span class="qfs-v vfs-v">${v}</span><button type="button" class="btn small ghost" data-act="lfs" data-k="v" data-d="1" aria-label="${T2("Aumentar letra","Larger text")}">A+</button>`; } }
+function lreadBar(){ try{ topLsnSync(); }catch(_){} try{ vfsRow(); }catch(_){} try{ lrGrip(); }catch(_){} try{ rkInit(); }catch(_){} let b=document.getElementById("lreadBar"); const rd=lreadOn(), fl=!rd&&S.view==="lesson"&&!!S.lbOff&&!!document.getElementById("lbtns")&&!topLsnOn();
   if(!rd&&!fl){ if(b){ const h=document.getElementById("annHost"); if(h&&b.contains(h)){ document.body.appendChild(h); h.classList.remove("inlr"); } b.remove(); document.body.classList.remove("lr-pen"); } return; }
   if(!b){ b=document.createElement("div"); b.id="lreadBar"; b.setAttribute("role","toolbar"); document.body.appendChild(b); }
   const o="L:"+S.lessonId, on=annOpen(o);
@@ -4302,6 +4309,7 @@ document.addEventListener("click", async e=>{
   if(act==="planFinal"){ set().disc=a.dataset.d; a.dataset.act="examEssentials"; return a.click(); }
   if(act==="examStudy"){ set().topic="exam:"+a.dataset.ex; S.session=null; S.fcDeck=null; S.setup=null; S.studyTab="build"; saveProg(); return go("study"); }
   if(act==="studyTab"){ S.studyTab=a.dataset.val; return render(); }
+  if(act==="lfs"&&a.dataset.k==="v"){ const v=Math.min(1.6,Math.max(.6,Math.round(((set().vfs||1)+(+a.dataset.d)*.1)*10)/10)); set().vfs=v; document.documentElement.style.setProperty("--vfs",v); document.querySelectorAll(".vfs-v").forEach(x=>x.textContent=Math.round(v*100)+"%"); saveProg(); requestAnimationFrame(()=>dispatchEvent(new Event("resize"))); return; }
   if(act==="lfs"){ const v=Math.min(1.6,Math.max(.6,Math.round(((set().lfs||1)+(+a.dataset.d)*.1)*10)/10)); set().lfs=v; document.documentElement.style.setProperty("--lfs",v); document.querySelectorAll(".lfs-v").forEach(x=>x.textContent=Math.round(v*100)+"%"); saveProg(); requestAnimationFrame(()=>dispatchEvent(new Event("resize"))); return; }
   if(act==="qfs"){ const v=Math.min(1.6,Math.max(.6,Math.round(((set().qfs||1)+(+a.dataset.d)*.1)*10)/10)); set().qfs=v; document.documentElement.style.setProperty("--qfs",v); document.querySelectorAll("#qfsv").forEach(x=>x.textContent=Math.round(v*100)+"%"); saveProg(); return; }
   if(act==="fullExam"){ return startFullExam(a.dataset.ex, a.dataset.mode); }

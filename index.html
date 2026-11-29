@@ -2955,8 +2955,17 @@ function lessonToc(art0,nav0){ if(S.tocObs){ S.tocObs.disconnect(); S.tocObs=nul
   if(!hs.length) return;
   const btns=nav.querySelectorAll("details:not(.ltemas) ol button"); let cur=-1;
   const mark=i=>{ if(i===cur) return; cur=i; btns.forEach((b,k)=>b.classList.toggle("on",k===i)); };
-  S.tocObs=new IntersectionObserver(()=>{ let best=0; hs.forEach((h,i)=>{ const r=h.getBoundingClientRect(); if(r.height&&r.top<220) best=i; }); mark(best); },{rootMargin:"0px 0px -60% 0px",threshold:[0,1]});
-  hs.forEach(h=>S.tocObs.observe(h)); mark(0); }
+  // tópico atual = último título acima da linha a 35% da altura da tela, recalculado a cada rolagem (29/11, pedido do Léo):
+  // antes um IntersectionObserver só recalculava quando o título cruzava a borda da faixa, então o índice só avançava
+  // quando o título já tinha saído pelo topo. Escuta em captura para pegar também a rolagem de colunas internas (tela cheia, tela dividida).
+  let raf=0; const calc=()=>{ raf=0; if(!art.isConnected) return; const line=innerHeight*.35; let best=0;
+    hs.forEach((h,i)=>{ const r=h.getBoundingClientRect(); if(r.height&&r.top<line) best=i; });
+    let sc=art.parentElement; while(sc&&sc!==document.body&&!(/(auto|scroll)/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight)) sc=sc.parentElement; if(!sc||sc===document.body) sc=document.scrollingElement; if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<4&&hs[hs.length-1].getBoundingClientRect().top<innerHeight) best=hs.length-1; // fim da lição: último tópico
+    mark(best); };
+  const onSc=()=>{ if(!raf) raf=requestAnimationFrame(calc); };
+  document.addEventListener("scroll",onSc,{capture:true,passive:true}); window.addEventListener("resize",onSc,{passive:true});
+  S.tocObs={disconnect(){ document.removeEventListener("scroll",onSc,{capture:true}); window.removeEventListener("resize",onSc); if(raf) cancelAnimationFrame(raf); }};
+  mark(0); calc(); }
 // temas da disciplina abaixo do índice (ordem do cronograma), o atual destacado; abre a lição no ponto salvo
 // aparições do tema nas provas UFPR (questão repetida conta uma vez por prova; sem fixação, Banco ou UWorld) = realW
 // fim da lista lateral: lição anterior/próxima na ordem das aulas (27/11, pedido do Léo); só na página da lição

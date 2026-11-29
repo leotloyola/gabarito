@@ -620,6 +620,7 @@ nav.tabs button .tl{display:none}
 /* modo leitura da lição: só o texto (e a anotação) */
 body.lread #view>*:not(.lwrap){display:none!important}
 body.lread .lwrap{display:block!important}
+body.lread #view>.ann-surface:has(.lesson.rvv){display:block!important;max-width:880px;margin:0 auto 12px} /* 29/11/2026: "Na véspera" da revisão final (com o ranking Mais cobrados) também no modo leitura */
 @media (max-width:1149.98px){ body.lread .ltoc,body.lread .lwrap>.gdrag{display:none!important} }
 body.lread .wrap:has(.lwrap){max-width:860px}
 /* modo leitura em tela larga (tablet deitado/PC): índice lateral continua, recolhível com » (21/11) */

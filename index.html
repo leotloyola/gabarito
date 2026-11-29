@@ -693,6 +693,17 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 .ltoc .ltemas .tqn{margin-left:auto;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ltoc .ltemas .tqn+.lcov{margin-left:4px}
 .ltoc .ltemas .lcov{margin-left:auto;font-size:10.5px;padding:0 5px;min-width:2.4em}
+.lring{--rk:var(--ink);--rg:color-mix(in srgb,#22C55E 72%,var(--rk));--ra:color-mix(in srgb,#F59E0B 72%,var(--rk));--rr:color-mix(in srgb,#EF4444 75%,var(--rk));--rc:color-mix(in srgb,var(--rk) 40%,transparent);display:inline-flex;align-items:center;gap:3px;flex:none;align-self:center;cursor:help;-webkit-touch-callout:none;user-select:none}
+.lring svg{display:block;flex:none}
+.lring .tk{fill:none;stroke:var(--rk);stroke-opacity:.16;stroke-width:3}
+.lring .ar{fill:none;stroke:var(--rc);stroke-width:3;stroke-linecap:round}
+.lring.good{--rc:var(--rg)}.lring.mid{--rc:var(--ra)}.lring.bad{--rc:var(--rr)}
+.lring .ldot{width:6px;height:6px;border-radius:50%;background:var(--rr);flex:none}
+.lring .ldot[hidden]{display:block;visibility:hidden}
+.ltoc button.on .lring{--rk:var(--accent)}
+.ltoc .ltemas .lring{margin-left:auto;align-self:flex-start;margin-top:1px}
+.ltoc .ltemas .tqn+.lring{margin-left:4px}
+.list .li .lring.st svg{width:22px;height:22px}
 /* temas da disciplina abaixo do índice */
 .ltoc .ltemas{margin-bottom:10px} /* temas da disciplina acima do índice da lição (27/11, pedido do Léo) */
 .ltoc .ltemas summary{pointer-events:auto!important;cursor:pointer}
@@ -2595,6 +2606,17 @@ function topicName(d,t){ return nm((discById(d)?.topics||[]).find(x=>x.id===t));
 function lsnCov(d,t){ const all=lpQs(d,t).all; if(!all.length) return null; const hi=all.filter(q=>priOf(q)>=2), L=hi.length?hi:all, n=L.filter(q=>status(q.id)!=="no").length, ok=L.filter(q=>status(q.id)==="ok").length; return {n, ok, of:L.length, pct:Math.round(100*n/L.length), acc:n?Math.round(100*ok/n):null, hi:!!hi.length}; }
 function lsnAccTxt(c){ return c&&c.acc!=null?`${c.acc}% ${T2("de acerto","correct")}`:""; }
 function lsnCovTag(c,cls){ if(!c) return ""; return `<span class="lcov ${cls||""} ${c.pct>=100?"full":c.pct?"":"zero"}" title="${c.n}/${c.of} ${T2(c.hi?"questões ★★/★★★ feitas":"questões feitas",c.hi?"★★/★★★ questions done":"questions done")}${c.acc!=null?" · "+lsnAccTxt(c):""}">${c.pct}%</span>`; }
+// anel do tema (29/11, pedido do Léo): preenchimento = questões feitas (★★+; sem ★★+ todas); cor = acerto (verde ≥75%, âmbar 50–74%, vermelho <50%, cinza com <3 feitas);
+// ponto vermelho = erradas ainda não refeitas (última resposta errada). Números no title (PC) e ao tocar e segurar (toast).
+function lsnRing(c,cls){ if(!c) return ""; const bad=c.n-c.ok, k=c.n<3?"few":c.acc>=75?"good":c.acc>=50?"mid":"bad", C=2*Math.PI*7, f=c.of?Math.min(1,c.n/c.of):0;
+  const tip=`${c.n}/${c.of} ${T2(c.hi?"★★/★★★ feitas":"feitas",c.hi?"★★/★★★ done":"done")}${c.n?` · ${c.acc}% ${T2("de acerto","correct")}`:""}${c.n&&c.n<3?T2(" (poucas para avaliar)"," (too few to judge)"):""}${bad?` · ${bad} ${T2(bad>1?"erradas para refazer":"errada para refazer",bad>1?"wrong to redo":"wrong to redo")}`:""}`;
+  return `<span class="lring ${k} ${cls||""}" title="${esc(tip)}" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip)}"><i class="ldot"${bad?"":" hidden"}></i><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7" class="tk"/>${c.n?`<circle cx="9" cy="9" r="7" class="ar" stroke-dasharray="${(f*C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 9 9)"/>`:""}</svg></span>`; }
+// tocar e segurar o anel mostra os números; o clique que vem depois não abre o tema
+(()=>{ let tm=null, sup=false; const clr=()=>{ clearTimeout(tm); tm=null; };
+  document.addEventListener("pointerdown",e=>{ const r=e.target.closest?.(".lring[data-tip]"); if(!r||e.pointerType==="mouse") return; clr(); tm=setTimeout(()=>{ tm=null; sup=true; toast(r.dataset.tip); setTimeout(()=>sup=false,800); },450); },true);
+  for(const ev of ["pointerup","pointercancel","pointermove","scroll"]) document.addEventListener(ev,e=>{ if(ev==="pointermove"&&tm&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<4) return; clr(); },{capture:true,passive:true});
+  document.addEventListener("click",e=>{ if(sup&&e.target.closest?.(".lring")){ e.preventDefault(); e.stopPropagation(); sup=false; } },true);
+  document.addEventListener("contextmenu",e=>{ if(e.target.closest?.(".lring")) e.preventDefault(); },true); })();
 function lessonFor(d,t){ for(const l of S.lessons.values()) if(l.discipline===d&&l.topic===t) return l; return null; }
 /* sai da lista para uma lição: se a lista foi aberta a partir da lição (entrada logo abaixo no histórico), volta nela; senão troca a tela */
 function endToLesson(id){ const l=S.lessons.get(id); if(!l) return; const s=S.session; S.session=null; S.lessonId=id; S.prog.read=S.prog.read||{}; if(!S.prog.read[id]){ S.prog.read[id]=now(); saveProg(); }
@@ -2706,7 +2728,7 @@ function lessonsListHTML(){ const d=curDisc(); if(!d) return ""; const L=lessons
   const miss=(d.topics||[]).filter(t=>!lessonOf(d.id,t.id));
   const missH=miss.length?`<div class="eyebrow" style="margin:16px 4px 8px">${T2("Temas sem lição","Topics without a lesson")} · ${miss.length}</div><div class="panel"><div class="list">${miss.map(t=>`<button type="button" class="li" data-act="askLesson" data-d="${esc(d.id)}" data-t="${esc(t.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(nm(t))}</b><br><small style="color:var(--subtle)">${esc(t.exam||"")}${t.exam?" · ":""}${realW(d.id,t.id)?esc(wtTxt(realW(d.id,t.id)))+" · ":""}${T2("toque para pedir a lição ao Claude","tap to request the lesson from Claude")}</small></span><span class="st no">✉</span></button>`).join("")}</div></div>`:"";
   if(!L.length) return `${rvH}<p class="empty">${T2("Ainda não há lições nesta disciplina.","No lessons in this discipline yet.")}</p>${missH}`;
-  return `${rvH}<button class="btn small" data-act="discPdf" style="margin-bottom:10px">⬇ ${T2("Baixar disciplina em PDF","Download discipline as PDF")}</button><div class="panel"><div class="list">${L.map(l=>{ const t=(d.topics||[]).find(x=>x.id===l.topic), cv=lsnCov(l.discipline,l.topic); return `<button type="button" class="li" data-act="lesson" data-id="${esc(l.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(l.title)}</b><br><small style="color:var(--subtle)">${esc(t?.exam||"")}${t?wtMeta(d.id,t.id):""}${l.minutes?` · ${l.minutes} min`:""}${cv?` · ${cv.n}/${cv.of} ${T2(cv.hi?"questões ★★+ feitas":"questões feitas",cv.hi?"★★+ questions done":"questions done")}${cv.acc!=null?" · "+lsnAccTxt(cv):""}`:""}</small></span>${cv?lsnCovTag(cv,"st"):`<span class="st no">›</span>`}</button>`; }).join("")}</div></div>${missH}`; }
+  return `${rvH}<button class="btn small" data-act="discPdf" style="margin-bottom:10px">⬇ ${T2("Baixar disciplina em PDF","Download discipline as PDF")}</button><div class="panel"><div class="list">${L.map(l=>{ const t=(d.topics||[]).find(x=>x.id===l.topic), cv=lsnCov(l.discipline,l.topic); return `<button type="button" class="li" data-act="lesson" data-id="${esc(l.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(l.title)}</b><br><small style="color:var(--subtle)">${esc(t?.exam||"")}${t?wtMeta(d.id,t.id):""}${l.minutes?` · ${l.minutes} min`:""}${cv?` · ${cv.n}/${cv.of} ${T2(cv.hi?"questões ★★+ feitas":"questões feitas",cv.hi?"★★+ questions done":"questions done")}${cv.acc!=null?" · "+lsnAccTxt(cv):""}`:""}</small></span>${cv?lsnRing(cv,"st"):`<span class="st no">›</span>`}</button>`; }).join("")}</div></div>${missH}`; }
 // "Ler a lição completa": a prosa abaixo do botão .lfull-sw fica recolhida; estado aberto lembrado por lição
 const LFULL_ON="Recolher a lição completa", LFULL_OFF="Ler a lição completa";
 // Apostila (25/11/2026, pedido do Léo): questão de prova dentro da lição, respondível no lugar.
@@ -2978,7 +3000,7 @@ function lessonTemasHTML(art){ if(S.tuB!=null&&S.view==="lesson") return ""; con
   let open=WIDE_L.matches; try{ const v=localStorage.getItem("gab.temas"); if(v!=null) open=v==="1"; }catch(_){}
   const items=L.map((l,i)=>{ const on=l.id===cur.id, nm=topicName(l.discipline,l.topic)||l.title||"", no=pane&&!on&&!lpQs(l.discipline,l.topic).all.length;
     const at=on?`aria-current="true"`:pane?`data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}"`:`data-act="lessonGo" data-id="${esc(l.id)}"`;
-    return `<li><button type="button" ${at} class="${on?"on":""}"${no?" disabled":""} title="${esc(l.title||nm)}"><span class="tn">${i+1}</span><span>${esc(nm)}</span>${(k=>k?`<span class="tqn" title="${T2(`${k} questões em provas UFPR (repetida conta em cada prova)`,`${k} UFPR exam questions (repeats count per exam)`)}">${k}q</span>`:"")(realW(l.discipline,l.topic))}${lsnCovTag(lsnCov(l.discipline,l.topic),"tr")}</button></li>`; }).join("");
+    return `<li><button type="button" ${at} class="${on?"on":""}"${no?" disabled":""} title="${esc(l.title||nm)}"><span class="tn">${i+1}</span><span>${esc(nm)}</span>${(k=>k?`<span class="tqn" title="${T2(`${k} questões em provas UFPR (repetida conta em cada prova)`,`${k} UFPR exam questions (repeats count per exam)`)}">${k}q</span>`:"")(realW(l.discipline,l.topic))}${lsnRing(lsnCov(l.discipline,l.topic),"tr")}</button></li>`; }).join("");
   return `<details class="ltemas"${open?" open":""}><summary>${en?"Topics":"Temas"} · ${L.length}</summary><ol>${items}</ol></details>`; }
 function tocTogLbl(){ const b=$("#tocTog"); if(!b) return; const off=document.documentElement.classList.contains("toc-off"); b.hidden=false; b.setAttribute("aria-pressed",String(!off)); b.textContent="☰ "+T2("Tópicos","Contents"); b.title=off?T2("Mostrar tópicos","Show contents"):T2("Recolher tópicos","Hide contents"); }
 /* ---------- PDF (download) ---------- */

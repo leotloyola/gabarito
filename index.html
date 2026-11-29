@@ -1454,13 +1454,16 @@ const ANN={observer:null,observed:new WeakSet(),stroke:null,touch:null,hist:[],s
 /* Prova inteira anotável (24/11/2026, pedido do Léo): uma superfície só cobre a prova; os traços se prendem a blocos com nome
    estável (data-ab: enunciado, cada alternativa, cada justificativa, pegadinha), não à posição na lista, porque responder,
    abrir "⋯ Mais" ou mudar o tamanho da letra acrescenta, esconde ou move blocos. Bloco escondido = traço escondido. */
-function annBlocks(surface){ if(surface.dataset.keyed) return [...surface.querySelectorAll("[data-ab]")]; let el=surface.querySelector(".ann-content"); while(el&&el.children.length===1&&/^(DIV|ARTICLE|SECTION)$/.test(el.firstElementChild.tagName)) el=el.firstElementChild; return el?[...el.children]:[]; }
-function annGeo(surface){ const sr=surface.getBoundingClientRect(), kd=!!surface.dataset.keyed; let bl=annBlocks(surface).map(b=>{ const r=b.getBoundingClientRect(); return {x:r.left-sr.left,y:r.top-sr.top,w:r.width,h:r.height,el:b,k:kd?b.dataset.ab:undefined}; });
-  if(kd) bl=bl.filter(b=>b.w||b.h); const g={W:sr.width,H:sr.height,sr,bl,keyed:kd}; if(kd) g.ix=new Map(bl.map((b,i)=>[b.k,i])); return g; }
+function annBlocks(surface){ if(surface.dataset.keyed) return [...surface.querySelectorAll("[data-ab]")]; let el=surface.querySelector(".ann-content"); while(el&&el.children.length===1&&/^(DIV|ARTICLE|SECTION)$/.test(el.firstElementChild.tagName)) el=el.firstElementChild;
+  // itens abertos do ranking "Mais cobrados" (29/11/2026, pedido do Léo): blocos extras com nome estável, depois dos blocos da lição —
+  // o traço feito num item recolhe junto com ele e volta ao lugar quando o item é reaberto
+  return el?[...el.children,...el.querySelectorAll(".rk-i[data-ab]")]:[]; }
+function annGeo(surface){ const sr=surface.getBoundingClientRect(), kd=!!surface.dataset.keyed; let bl=annBlocks(surface).map(b=>{ const r=b.getBoundingClientRect(); return {x:r.left-sr.left,y:r.top-sr.top,w:r.width,h:r.height,el:b,k:b.dataset.ab||undefined}; });
+  if(kd) bl=bl.filter(b=>b.w||b.h); const g={W:sr.width,H:sr.height,sr,bl,keyed:kd}; g.ix=new Map(bl.filter(b=>b.k).map(b=>[b.k,bl.indexOf(b)])); return g; }
 // traço salvo com nomes de bloco → índices do desenho atual (null = bloco escondido ou ausente)
-function annRes(st,g){ if(!g.keyed||st.bk==null) return st; const f=k=>g.ix.has(k)?g.ix.get(k):null, b=f(st.bk); if(b==null) return null; const n={...st,b};
-  if(st.r){ const x=f(st.r.bk); if(x==null) return null; n.r={...st.r,b:x}; } if(st.a){ const x=f(st.a.bk); if(x==null) return null; n.a={...st.a,b:x}; } return n; }
-function annKeyed(st,g){ if(!g.keyed) return; const k=i=>g.bl[i]?.k; if(st.b>=0) st.bk=k(st.b); if(st.r) st.r.bk=k(st.r.b); if(st.a) st.a.bk=k(st.a.b); }
+function annRes(st,g){ if(st.bk==null) return st; const f=k=>g.ix.has(k)?g.ix.get(k):null, b=f(st.bk); if(b==null) return null; const n={...st,b};
+  if(st.r&&st.r.bk!=null){ const x=f(st.r.bk); if(x==null) return null; n.r={...st.r,b:x}; } if(st.a&&st.a.bk!=null){ const x=f(st.a.bk); if(x==null) return null; n.a={...st.a,b:x}; } return n; }
+function annKeyed(st,g){ const k=i=>g.bl[i]?.k; if(st.b>=0) st.bk=k(st.b); if(st.r) st.r.bk=k(st.r.b); if(st.a) st.a.bk=k(st.a.b); }
 function annMap(st,g){
   if(st.hide) return []; st=annRes(st,g); if(!st) return [];
   if(st.v===3){ const m=annMapText(st,g); if(m) return m; }
@@ -1471,7 +1474,7 @@ function annMap(st,g){
 }
 const annF=v=>Math.round(v*10)/10;
 /* ---- âncora no texto (v3): o traço segue a letra mais próxima quando a largura muda e o texto quebra em outra linha ---- */
-function annTextNodes(el){ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement?.closest("svg,script,style")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}), out=[]; let n,o=0; while((n=w.nextNode())){ out.push([n,o]); o+=n.data.length; } return out; }
+function annTextNodes(el){ const dyn=!el.closest?.(".rk-x"), w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement?.closest("svg,script,style")||(dyn&&n.parentElement?.closest(".rk-x,.rk-fl,.rk-q"))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}), out=[]; let n,o=0; while((n=w.nextNode())){ out.push([n,o]); o+=n.data.length; } return out; }
 const ANN_RG=document.createRange();
 // letra (não espaço) mais próxima do ponto (coordenadas da superfície) dentro do bloco
 function annNear(el,x,y,sr){ const X=x+sr.left, Y=y+sr.top; let best=null;
@@ -1482,7 +1485,7 @@ function annNear(el,x,y,sr){ const X=x+sr.left, Y=y+sr.top; let best=null;
   return best; }
 function annCharAt(el,o){ for(const [n,o0] of annTextNodes(el)){ if(o<o0+n.data.length){ return o>=o0?[n,o-o0]:null; } } return null; }
 function annCharRect(el,o,c,sr){ const h=annCharAt(el,o); if(!h||h[0].data[h[1]]!==c) return null; ANN_RG.setStart(h[0],h[1]); ANN_RG.setEnd(h[0],h[1]+1); const r=ANN_RG.getBoundingClientRect(); return {x:r.left-sr.left,y:r.top-sr.top,w:r.width,h:r.height}; }
-function annBlockAt(g,y){ let bi=-1,best=1e9; g.bl.forEach((b,i)=>{ const d=y<b.y?b.y-y:y>b.y+b.h?y-b.y-b.h:0; if(d<best){best=d;bi=i;} }); return bi; }
+function annBlockAt(g,y){ let bi=-1,best=1e9; g.bl.forEach((b,i)=>{ const d=y<b.y?b.y-y:y>b.y+b.h?y-b.y-b.h:0; if(d<best||(d===0&&best===0&&b.h<g.bl[bi].h)){best=d;bi=i;} }); return bi; }
 // no fim do traço: guarda a âncora no texto (ou nada, se não houver texto perto)
 // letras da linha de texto que o traço horizontal cobre (a linha mais próxima da altura do traço)
 function annRangeAt(el,xa,xb,y,sr){ const X0=xa+sr.left, X1=xb+sr.left, Y=y+sr.top, ch=[];
@@ -1628,7 +1631,7 @@ function annFinish(e,given){
   if(A.tool==="eraser"){ if(A.keep.length!==A.start.length) annSet(A.key,A.keep); annDraw(A.surface); annRefreshBars(); return; }
   if(!given&&annPenTap(A)) return;
   let p=A.tool==="marker"?annStraighten(A.raw):A.raw; if(!p.length){ annDraw(A.surface); return; }
-  const g=A.geo, y0=p[0][1]; let bi=-1,best=1e9; g.bl.forEach((b,i)=>{ const d=y0<b.y?b.y-y0:y0>b.y+b.h?y0-b.y-b.h:0; if(d<best){best=d;bi=i;} });
+  const g=A.geo, y0=p[0][1], bi=annBlockAt(g,y0);
   const B=bi>=0?g.bl[bi]:{x:0,y:0,w:g.W,h:g.H};
   const st={v:2,tool:A.tool,color:A.color,width:A.width,b:bi,bw:annF(B.w),bh:annF(B.h),pts:p.map(q=>[annF(q[0]-B.x),annF(q[1]-B.y),Math.round(q[2]*100)/100])};
   st.mig=ANN_MIG; annUpgrade(st,p,g,B); annKeyed(st,g);
@@ -3730,12 +3733,12 @@ function rkInit(){ // filtro Prova · Fixação · Ambas uma vez no topo de cada
     let f=rk.querySelector(":scope>.rk-fl"); if(!f){ f=document.createElement("div"); f.className="rk-fl"; const h=rk.querySelector(":scope>.rk-h"); h?h.after(f):rk.prepend(f); }
     if(f.dataset.m!==m||f.dataset.n!==nR+"/"+nF){ f.innerHTML=ch; f.dataset.m=m; f.dataset.n=nR+"/"+nF; } }); }
 function rkFill(a,d){ const m=rkMode(), A=rkQs(a); const L=A.filter(q=>m==="all"||(m==="real")===(q.origin==="real"));
-  d.innerHTML=L.length?L.map((q,i)=>rkRead(q,i)).join(""):`<div class="rk-h">${T2("Nenhuma questão neste filtro.","No questions for this filter.")}</div>`; }
-function rkRead(q,i){ // ranking "Mais cobrados" (29/11/2026): questão em modo leitura — enunciado, resposta esperada, aprofundamento
+  d.innerHTML=L.length?L.map((q,i)=>rkRead(q,i,a.dataset.l||"")).join(""):`<div class="rk-h">${T2("Nenhuma questão neste filtro.","No questions for this filter.")}</div>`; }
+function rkRead(q,i,k){ // ranking "Mais cobrados" (29/11/2026): questão em modo leitura — enunciado, resposta esperada, aprofundamento
   const c=content(q).c||{}; const stem=(c.stem||"").replace(/\s*(Qual alternativa traz a resposta esperada\?|Which option gives the expected answer\?)\s*$/i,"");
   const real=q.origin==="real", ok=(c.opts||[])[q.correct], tag=real?`<span class="tag real">${esc(q.exam||"")}</span>`:`<span class="tag">${T2("Fixação","Drill")}</span>`;
   const alt=!real&&ok?`<div class="rk-a"><b>${q.exc?T2("Exceção","Exception"):T2("Alternativa certa","Correct option")}:</b> ${safe(ok.t)}</div>`:"";
-  return `<div class="rk-i"><div class="rk-s"><b>${i+1}.</b> ${tag} ${safe(stem).replace(/\n/g,"<br>")}</div>${alt}${c.peg?`<div class="rk-p">${safe(c.peg)}</div>`:""}${c.pegMore?`<div class="rk-m">${safe(c.pegMore)}</div>`:""}</div>`; }
+  return `<div class="rk-i" data-ab="${esc("rk:"+(k||"")+":"+q.id)}"><div class="rk-s"><b>${i+1}.</b> ${tag} ${safe(stem).replace(/\n/g,"<br>")}</div>${alt}${c.peg?`<div class="rk-p">${safe(c.peg)}</div>`:""}${c.pegMore?`<div class="rk-m">${safe(c.pegMore)}</div>`:""}</div>`; }
 function pegFull(q,c){ const p=c?.peg||"", m=c?.pegMore||""; if(!m) return p; if(!p) return m;
   if(q?.standard==="usmle"){ return plain(p).toLowerCase().includes(plain(m).toLowerCase()) ? p : p+"<br><br>"+m; }
   return deepText(p,m); }

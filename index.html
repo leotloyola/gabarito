@@ -4355,6 +4355,8 @@ function openKeys(){ const en=set().lang==="en"; const r=(k,t)=>`<div class="kro
 const CFG = window.GABARITO_CONFIG || {};
 let SB = null;
 function sbReady(){ return !!(SB && S.uid); }
+// sessão do Supabase guardada no aparelho (lida sem rede); some só ao sair da conta ou se o servidor recusar o token
+function sbStored(){ try{ const ref=new URL(CFG.SUPABASE_URL).hostname.split(".")[0]; const o=JSON.parse(localStorage.getItem("sb-"+ref+"-auth-token")||"null"); return o&&o.refresh_token?o:null; }catch(_){ return null; } }
 // Banco MED: a linha fica em discipline "banco" (RLS só para o admin); `link` encaixa a questão num tema existente
 function rowToQ(r){ const q=Object.assign({id:r.id}, r.data); if(q.standard==="banco"&&q.link){ q.bd=q.discipline; q.bt=q.topic; q.discipline=q.link.d; q.topic=q.link.t; q.sub="banco"; } return q; }
 function qToRow(q){ const {id, ...data}=q; if(data.bd){ data.discipline=data.bd; data.topic=data.bt; delete data.bd; delete data.bt; data.sub=data.sub||"banco"; } return {id, discipline:data.discipline, topic:data.topic, data, updated_at:new Date().toISOString()}; }
@@ -4660,13 +4662,23 @@ async function boot(){
   if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !window.supabase){ setSync("off"); render(); if(!CFG.SUPABASE_URL) toast("config.js sem Supabase"); return; }
   SB = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {auth:{persistSession:true, autoRefreshToken:true}});
   S.db = DBA;
-  const {data:{session}} = await SB.auth.getSession();
+  // SEM INTERNET (29/11): o getSession() do Supabase tenta renovar o token vencido (dura 1 h) pela rede e, offline,
+  // insiste por ~25 s antes de devolver "sem sessão" — a tela ficava em branco e depois caía no login.
+  // Agora: se há sessão salva no aparelho e conteúdo no cache, abre na hora com o que está no aparelho;
+  // a renovação do token e a sincronização seguem em segundo plano quando a rede voltar.
+  const stored=sbStored();
   const onSession = async sess=>{
-    if(sess?.user){ const changed=S.uid!==sess.user.id; S.uid=sess.user.id; window.__email=sess.user.email; S.owner=(sess.user.email||"").toLowerCase()===(CFG.ADMIN_EMAIL||"").toLowerCase(); if(changed){ render(); fetchAll(); } }
+    if(sess?.user){ const changed=S.uid!==sess.user.id; S.uid=sess.user.id; window.__email=sess.user.email; S.owner=(sess.user.email||"").toLowerCase()===(CFG.ADMIN_EMAIL||"").toLowerCase(); S.offlineMode=false; if(changed){ render(); fetchAll(); } else if(S.dbState==="off") fetchAll(); }
+    else if(sbStored()){ S.offlineMode=true; setSync("off"); } // falha de rede: a sessão salva continua valendo; tenta de novo quando voltar
     else { S.uid=null; if(!S.offlineMode) vLogin(); }
   };
-  SB.auth.onAuthStateChange((_e,sess)=>{ onSession(sess); });
-  if(session) onSession(session); else if(navigator.onLine===false && S.qs.size){ S.offlineMode=true; setSync("off"); render(); } else vLogin();
+  if(stored?.user && S.qs.size){ S.uid=stored.user.id; window.__email=stored.user.email; S.owner=(stored.user.email||"").toLowerCase()===(CFG.ADMIN_EMAIL||"").toLowerCase(); setSync("off"); render(); } // "off" até a 1ª leitura: o onSession abaixo busca a nuvem
+  SB.auth.getSession().then(({data:{session}})=>{
+    if(session) onSession(session);
+    else if(sbStored()&&S.qs.size){ S.offlineMode=true; setSync("off"); if(!stored?.user) render(); }
+    else if(navigator.onLine===false && S.qs.size){ S.offlineMode=true; setSync("off"); render(); } else vLogin();
+    SB.auth.onAuthStateChange((_e,sess)=>{ onSession(sess); });
+  }).catch(()=>{ if(S.qs.size){ S.offlineMode=true; setSync("off"); render(); } else vLogin(); });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && sbReady()) fetchAll(); });
   window.addEventListener("online",()=>{ if(sbReady()){ saveProg(); fetchAll(); } });
 }

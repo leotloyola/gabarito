@@ -2326,7 +2326,7 @@ function questionHTML(q, it, reveal, simMode, sc){ // sc = prova em página úni
   const lp=!sc&&!!lsn&&LP_Q.matches&&lpOn();
   const pane=lp?lpPaneHTML(lsn):"";
   const lpTag=lsn&&LP_Q.matches&&!lpOn()?`<button type="button" class="tag" data-act="lpane" style="cursor:pointer">◧ ${T2("Lição ao lado","Lesson panel")}</button>`:"";
-  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags">${qlb}${tags.join("")}${lpTag}${lsn?`<button type="button" class="tag" data-act="lesson" data-id="${esc(lsn.id)}" style="cursor:pointer;background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 1px #99F6E4 inset">📖 ${T2("Lição","Lesson")}</button>`:""}${sc?"":annotationControls(q)}</div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem" lang="${lang==="en"?"en":"pt-BR"}">${stemHtml(c.stem)}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,`<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`,"r")}${pre}</div>${lp?"</div>":""}${pane}</div>`;
+  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags">${qlb}${tags.join("")}${lpTag}${lsn?`<button type="button" class="tag" data-act="lesson" data-id="${esc(lsn.id)}" style="cursor:pointer;background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 1px #99F6E4 inset">📖 ${T2("Lição","Lesson")}</button>`:""}${sc?"":annotationControls(q)}</div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem" lang="${lang==="en"?"en":"pt-BR"}">${stemHtml(c.stem)}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,`<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`,"r")}${pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
 }
 /* ---------- PERGUNTAR AO CLAUDE (monta o prompt no navegador; nada é enviado a servidor do app) ---------- */
 function askPrompt(id){
@@ -2384,7 +2384,9 @@ function vResult(v){
     const left=d&&t?lpQs(d,t,true).open.length:0;
     const B=[];
     if(lsn) B.push(`<button class="btn${s.from==="lesson"?" primary":""}" data-act="endLesson" data-id="${esc(lsn.id)}">📖 ${s.from==="lesson"?T2("Voltar à lição","Back to the lesson"):T2("Ler a lição do tema","Read the topic lesson")}</button>`);
-    if(nx) B.push(`<button class="btn${s.from==="lesson"&&!left?" primary":""}" data-act="endLesson" data-id="${esc(nx.id)}">${T2("Próxima lição","Next lesson")} → <small style="opacity:.75">${esc(nx.title||"")}</small></button>`);
+    const nxT=d&&t&&s.from==="lesson"?lpNextT(d,t):null;
+    if(nx) B.push(`<button class="btn${s.from==="lesson"&&!left&&!nxT?" primary":""}" data-act="endLesson" data-id="${esc(nx.id)}">${T2("Próxima lição","Next lesson")} → <small style="opacity:.75">${esc(nx.title||"")}</small></button>`);
+    if(d&&t&&s.from==="lesson") B.push(lpNextBtn(d,t,left?"":"primary"));
     if(d&&t) B.push(`<button class="btn${s.from==="lesson"&&left?"":(!lsn&&left?" primary":"")}" data-act="lessonPractice" data-d="${esc(d)}" data-t="${esc(t)}">▶ ${left?T2(`Praticar mais · ${left} novas`,`Practice more · ${left} new`):T2("Praticar de novo","Practice again")}</button>`);
     if(s.exam&&!s.redo){ const r=exrRedo(s.exam).length; if(r) B.push(`<button class="btn" data-act="exRedo" data-ex="${esc(s.exam)}">↺ ${T2("Refazer erradas e 🚩","Redo missed & 🚩")} · ${r}</button>`); }
     else if(bad) B.push(`<button class="btn" data-act="endWrong">↺ ${T2(`Refazer as erradas · ${bad}`,`Redo the missed · ${bad}`)}</button>`);
@@ -2776,6 +2778,19 @@ function lpExList(all){ const m=new Map(); let none=0; for(const q of all){ cons
   const L=[...m].map(([ex,n])=>({ex,n})).sort((a,b)=>yr(b.ex)-yr(a.ex)||a.ex.localeCompare(b.ex)); if(none&&L.length) L.push({ex:"_",n:none}); return L; }
 function lpExSel(d,t,all){ const L=lpExList(all); if(!L.some(x=>x.ex!=="_")) return []; const ok=new Set(L.map(x=>x.ex).concat("*")); const S0=((set().lpEx||{})[d+"|"+t]||[]).filter(e=>ok.has(e)); return S0.length?S0:["*"]; }
 function lpExOk(q,sel){ if(!sel.length) return true; const es=exrExams(q); return es.length?sel.includes("*")||es.some(e=>sel.includes(e)):sel.includes("_"); }
+// próximo tema da disciplina (ordem das aulas) que tem questões no padrão atual; leva o filtro de provas (29/11/2026):
+// "Todas as provas" continua "Todas" (inclui provas que só o próximo tema tem); provas escolhidas seguem se existirem lá; fixação segue se marcada.
+function lpNextT(d,t){ const T=discById(d)?.topics||[], i=T.findIndex(x=>x.id===t); if(i<0) return null; for(let j=i+1;j<T.length;j++) if(lpQs(d,T[j].id).all.length) return T[j]; return null; }
+function lpExCarry(d,t,n){ const cur=lpExSel(d,t,lpQs(d,t).all), LN=lpExList(lpQs(d,n).all).map(x=>x.ex); let nx=null;
+  if(cur.length){ const fx=cur.includes("_")&&LN.includes("_")?["_"]:[]; if(cur.includes("*")) nx=["*"].concat(fx); else { const k=cur.filter(e=>e!=="_"&&LN.includes(e)); nx=k.length?k.concat(fx):fx.length&&!cur.some(e=>e!=="_")?fx:["*"].concat(fx); } }
+  set().lpEx=set().lpEx||{}; const key=d+"|"+n; if(!nx||(nx.length===1&&nx[0]==="*")) delete set().lpEx[key]; else set().lpEx[key]=nx; }
+// abre a lista do tema (Começar / Praticar / próximo tema) com o filtro de provas, o padrão e a quantidade atuais
+function lpStart(d,t){ set().disc=d; set().topic=t; S.session=null; S.fcDeck=null; saveProg(); const n=lpCount(); const lq=lpQs(d,t,true);
+    // não feitas primeiro (por ★); se faltar para completar a quantidade, entram as já feitas (erradas antes)
+    const done=lq.all.filter(q=>status(q.id)!=="no"); const pool=prioSort(lq.open).concat(prioSort(done.filter(q=>status(q.id)==="bad")),prioSort(done.filter(q=>status(q.id)!=="bad")));
+    if(!pool.length) return toast(tr("none")); S.setup=Object.assign(defaultSetup(),{mode:"study",count:n,filter:"all",order:"seq"}); S.session=buildSession("study",pool,S.setup);
+    const lid=lessonFor(d,t)?.id; Object.assign(S.session,{from:"lesson",lid}); const wasQ=S.view==="study"; go("study",wasQ); S.session.hl=history.length; }
+function lpNextBtn(d,t,cls){ const n=lpNextT(d,t); if(!n) return ""; return `<button class="btn ${cls||""}" data-act="lpNext" data-d="${esc(d)}" data-t="${esc(t)}" data-n="${esc(n.id)}">▶ ${T2("Questões do próximo tema","Next topic's questions")} → <small style="opacity:.75">${esc(topicName(d,n.id)||"")}</small></button>`; }
 function lpQs(d,t,byEx){ let all=[...S.qs.values()].filter(q=>q.discipline===d&&q.topic===t&&stdOk(q)&&!q.off); if(byEx){ const sel=lpExSel(d,t,all); if(sel.length) all=all.filter(q=>lpExOk(q,sel)); } return {all, open:all.filter(q=>status(q.id)==="no")}; }
 // modo treino da revisão: colunas escondidas (índice da coluna; 0 = coluna "Número" das tabelas de 2 colunas), por aparelho
 function rvHide(){ try{ return new Set(JSON.parse(localStorage.getItem("gab.rvh")||"[]")); }catch(_){ return new Set(); } }
@@ -4179,11 +4194,8 @@ document.addEventListener("click", async e=>{
     if(!cur.length) cur=["*"]; if(cur.length===1&&cur[0]==="*") delete set().lpEx[k]; else set().lpEx[k]=cur; saveProg(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
   if(act==="lpN"){ set().lpN=Number(a.dataset.val)||0; saveProg(); return render(); }
   if(act==="lessonGo"){ const id=a.dataset.id; if(!S.lessons.get(id)) return; S.lessonId=id; S.prog.read=S.prog.read||{}; if(!S.prog.read[id]){ S.prog.read[id]=now(); saveProg(); } try{ history.replaceState({v:"lesson"},"","#lesson"); }catch(_){} render(); window.scrollTo({top:0}); return; }
-  if(act==="lessonPractice"){ set().disc=a.dataset.d; set().topic=a.dataset.t; S.session=null; S.fcDeck=null; saveProg(); const n=lpCount(); const lq=lpQs(a.dataset.d,a.dataset.t,true);
-    // não feitas primeiro (por ★); se faltar para completar a quantidade, entram as já feitas (erradas antes)
-    const done=lq.all.filter(q=>status(q.id)!=="no"); const pool=prioSort(lq.open).concat(prioSort(done.filter(q=>status(q.id)==="bad")),prioSort(done.filter(q=>status(q.id)!=="bad")));
-    if(!pool.length) return toast(tr("none")); S.setup=Object.assign(defaultSetup(),{mode:"study",count:n,filter:"all",order:"seq"}); S.session=buildSession("study",pool,S.setup);
-    const lid=lessonFor(a.dataset.d,a.dataset.t)?.id; Object.assign(S.session,{from:"lesson",lid}); const wasQ=S.view==="study"; go("study",wasQ); S.session.hl=history.length; return; }
+  if(act==="lpNext"){ lpExCarry(a.dataset.d,a.dataset.t,a.dataset.n); return lpStart(a.dataset.d,a.dataset.n); }
+  if(act==="lessonPractice") return lpStart(a.dataset.d,a.dataset.t);
   if(act==="statsTab"){ S.statsTab=a.dataset.val; render(); window.scrollTo({top:0}); return; }
   if(act==="examEssentials"){ if(a.dataset.d&&a.dataset.d!==set().disc){ set().disc=a.dataset.d; } set().topic="exam:"+a.dataset.ex; S.fcDeck=null; saveProg(); S.studyTab="build"; S.setup=Object.assign(defaultSetup(),{prio:"3",order:"pri",count:20,filter:"open"}); let pool=setupPool(S.setup); if(!pool.length){ S.setup.filter="wrong"; pool=setupPool(S.setup); } if(!pool.length){ S.setup.filter="all"; pool=setupPool(S.setup); } if(!pool.length) return toast(tr("none")); S.session=buildSession("study",pool,S.setup); return go("study"); }
   if(act==="planCfg") return openPlanCfg();

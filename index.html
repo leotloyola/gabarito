@@ -685,15 +685,13 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 .ltoc button:hover{background:var(--pill);color:var(--ink)}
 .ltoc button.on{color:var(--accent);background:var(--accent-soft);font-weight:600}
 /* trilho de progresso à esquerda dos tópicos (29/11): preenche até o tópico atual, na cor escura da disciplina */
-.ltoc{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 72%,#000)} :root[data-theme="dark"] .ltoc{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 55%,#fff)}
+/* trilho: segue a posição de leitura (29/11): enche a linha do tópico atual na proporção já lida DESTE tópico, então tópico longo avança devagar.
+   Cores dos textos = padrão anterior (pedido do Léo); só o trilho usa a cor da disciplina. */
 .ltoc .rail{position:relative;padding-left:14px}
 .ltoc .rail::before,.ltoc .rail::after{content:"";position:absolute;left:4px;top:var(--r0,6px);width:4px;border-radius:2px}
-.ltoc .rail::before{height:calc(var(--r1,100%) - var(--r0,6px));background:color-mix(in srgb,var(--dcdk) 16%,transparent)}
-.ltoc .rail::after{height:var(--rf,0px);background:var(--dcdk);transition:height .25s ease}
-.ltoc .rail button.done{color:var(--ink-2)}
-.ltoc .rail button.on,.ltoc .rail button.vesp{color:var(--dcdk);background:color-mix(in srgb,var(--dcdk) 10%,transparent)}
-.ltoc .rail button.vesp:not(.on){background:none}
-.ltoc summary .tcnt{font-variant-numeric:tabular-nums;color:var(--dcdk)}
+.ltoc .rail::before{height:calc(var(--r1,100%) - var(--r0,6px));background:color-mix(in srgb,var(--dc,var(--accent)) 18%,transparent)}
+.ltoc .rail::after{height:var(--rf,0px);background:var(--dc,var(--accent))}
+.ltoc summary .tcnt{font-variant-numeric:tabular-nums}
 .lesson h2,.lesson h3{scroll-margin-top:84px}
 /* indicador da lição: % de questões ★★/★★★ feitas */
 .lcov{display:inline-block;min-width:2.6em;text-align:center;padding:1px 6px;border-radius:999px;font:600 11px var(--f-ui,inherit);font-variant-numeric:tabular-nums;color:var(--accent);background:var(--accent-soft)}
@@ -2990,17 +2988,20 @@ function lessonToc(art0,nav0){ if(S.tocObs){ S.tocObs.disconnect(); S.tocObs=nul
   if(!hs.length) return;
   const btns=nav.querySelectorAll("details:not(.ltemas) ol button"); let cur=-1;
   const ol=nav.querySelector("ol.rail"), cnt=nav.querySelector("summary .tcnt");
-  const rail=()=>{ if(!ol||!btns.length) return; const f=btns[0], la=btns[btns.length-1], b=btns[Math.max(0,cur)]; if(!f.offsetHeight) return;
-    ol.style.setProperty("--r0",f.offsetTop+"px"); ol.style.setProperty("--r1",(la.offsetTop+la.offsetHeight)+"px"); ol.style.setProperty("--rf",(b.offsetTop+b.offsetHeight-f.offsetTop)+"px"); };
-  const mark=i=>{ if(i===cur) return; cur=i; btns.forEach((b,k)=>{ b.classList.toggle("on",k===i); b.classList.toggle("done",k<i); });
-    if(cnt) cnt.textContent=Math.max(0,i-(vb?1:0)+1)+"/"+nsec; rail(); };
+  let frac=0; const rail=()=>{ if(!ol||!btns.length) return; const f=btns[0], la=btns[btns.length-1], b=btns[Math.max(0,cur)]; if(!f.offsetHeight) return;
+    ol.style.setProperty("--r0",f.offsetTop+"px"); ol.style.setProperty("--r1",(la.offsetTop+la.offsetHeight)+"px"); ol.style.setProperty("--rf",Math.max(0,b.offsetTop-f.offsetTop+frac*b.offsetHeight).toFixed(1)+"px"); };
+  const mark=i=>{ if(i===cur) return; cur=i; btns.forEach((b,k)=>b.classList.toggle("on",k===i));
+    if(cnt) cnt.textContent=Math.max(0,i-(vb?1:0)+1)+"/"+nsec; };
   // tópico atual = último título acima da linha a 35% da altura da tela, recalculado a cada rolagem (29/11, pedido do Léo):
   // antes um IntersectionObserver só recalculava quando o título cruzava a borda da faixa, então o índice só avançava
   // quando o título já tinha saído pelo topo. Escuta em captura para pegar também a rolagem de colunas internas (tela cheia, tela dividida).
   let raf=0; const calc=()=>{ raf=0; if(!art.isConnected) return; const line=innerHeight*.35; let best=0;
-    hs.forEach((h,i)=>{ const r=h.getBoundingClientRect(); if(r.height&&r.top<line) best=i; });
+    const tops=hs.map(h=>h.getBoundingClientRect()); tops.forEach((r,i)=>{ if(r.height&&r.top<line) best=i; });
     let sc=art.parentElement; while(sc&&sc!==document.body&&!(/(auto|scroll)/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight)) sc=sc.parentElement; if(!sc||sc===document.body) sc=document.scrollingElement; if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<4&&hs[hs.length-1].getBoundingClientRect().top<innerHeight) best=hs.length-1; // fim da lição: último tópico
-    mark(best); };
+    // fração lida do tópico atual: da linha de leitura entre o título dele e o próximo (ou o fim da lição)
+    const t0=tops[best].top, t1=best<hs.length-1?tops[best+1].top:art.getBoundingClientRect().bottom, atEnd=sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<4;
+    frac=atEnd&&best===hs.length-1?1:tops[0].top>=line?0:Math.max(0,Math.min(1,(line-t0)/Math.max(1,t1-t0)));
+    mark(best); rail(); };
   const onSc=()=>{ if(!raf) raf=requestAnimationFrame(calc); }, onRs=()=>{ rail(); onSc(); };
   nav.querySelector("details:not(.ltemas)")?.addEventListener("toggle",()=>rail());
   document.addEventListener("scroll",onSc,{capture:true,passive:true}); window.addEventListener("resize",onRs,{passive:true});

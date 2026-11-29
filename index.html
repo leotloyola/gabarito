@@ -2768,13 +2768,14 @@ function lfullOpen(b,on,save){ if(!b) return; b.classList.toggle("open",on); b.s
 function lfullReveal(el){ if(el&&!el.getClientRects().length){ const b=el.closest(".lesson")?.querySelector(".lfull-sw"); if(b) lfullOpen(b,true,false); } }
 // "Praticar este tema" no fim da lição: quantidade escolhida (10/20/todas = 0) fica salva em settings.lpN
 function lpCount(){ const n=set().lpN; return n===0||n===20||n===10?n:10; }
-// filtro por prova de origem (multisseleção; vazio = todas), salvo por tema em settings.lpEx["disc|tema"]; "_" = questões sem prova (fixação, Banco, UWorld)
+// filtro por prova de origem (multisseleção), salvo por tema em settings.lpEx["disc|tema"]; "*" = todas as provas antigas (padrão: só questões de prova),
+// "_" = questões sem prova (fixação, Banco, UWorld), marcável à parte. Tema sem nenhuma questão de prova: sem filtro.
 function lpExShort(ex){ return String(ex).replace(/^Prova\s+/i,""); }
 function lpExList(all){ const m=new Map(); let none=0; for(const q of all){ const es=[...new Set(exrExams(q))]; if(!es.length){ none++; continue; } es.forEach(e=>m.set(e,(m.get(e)||0)+1)); }
   const yr=e=>{ const x=String(e).match(/(\d{2,4})(?:\.(\d))?\s*$/); return x?Number(x[1].slice(-2))*10+Number(x[2]||0):-1; };
   const L=[...m].map(([ex,n])=>({ex,n})).sort((a,b)=>yr(b.ex)-yr(a.ex)||a.ex.localeCompare(b.ex)); if(none&&L.length) L.push({ex:"_",n:none}); return L; }
-function lpExSel(d,t,all){ const S0=(set().lpEx||{})[d+"|"+t]||[]; if(!S0.length) return []; const ok=new Set(lpExList(all).map(x=>x.ex)); return S0.filter(e=>ok.has(e)); }
-function lpExOk(q,sel){ if(!sel.length) return true; const es=exrExams(q); return es.length?es.some(e=>sel.includes(e)):sel.includes("_"); }
+function lpExSel(d,t,all){ const L=lpExList(all); if(!L.some(x=>x.ex!=="_")) return []; const ok=new Set(L.map(x=>x.ex).concat("*")); const S0=((set().lpEx||{})[d+"|"+t]||[]).filter(e=>ok.has(e)); return S0.length?S0:["*"]; }
+function lpExOk(q,sel){ if(!sel.length) return true; const es=exrExams(q); return es.length?sel.includes("*")||es.some(e=>sel.includes(e)):sel.includes("_"); }
 function lpQs(d,t,byEx){ let all=[...S.qs.values()].filter(q=>q.discipline===d&&q.topic===t&&stdOk(q)&&!q.off); if(byEx){ const sel=lpExSel(d,t,all); if(sel.length) all=all.filter(q=>lpExOk(q,sel)); } return {all, open:all.filter(q=>status(q.id)==="no")}; }
 // modo treino da revisão: colunas escondidas (índice da coluna; 0 = coluna "Número" das tabelas de 2 colunas), por aparelho
 function rvHide(){ try{ return new Set(JSON.parse(localStorage.getItem("gab.rvh")||"[]")); }catch(_){ return new Set(); } }
@@ -2797,9 +2798,9 @@ function vLesson(v){ const l=S.lessons.get(S.lessonId)||(S.lessonId&&/:revisao-a
   const lq0=lpQs(l.discipline,l.topic), lq=lpQs(l.discipline,l.topic,true); const nQ=lq.all.length, nOpen=lq.open.length; const lpN=lpCount();
   const exL=lpExList(lq0.all), exSel=lpExSel(l.discipline,l.topic,lq0.all);
   const exChip=(ex,label,n,on)=>`<button type="button" class="chip" data-act="lpEx" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}" data-ex="${esc(ex)}" aria-pressed="${on}">${label} <small style="opacity:.7">${n}</small></button>`;
-  const lpExam=exL.filter(x=>x.ex!=="_").length?`<div class="lpex"><span class="flabel">${T2("Provas:","Exams:")}</span><div class="chips" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${exChip("",T2("Todas","All"),lq0.all.length,!exSel.length)}${exL.map(x=>exChip(x.ex,x.ex==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.ex)),x.n,exSel.includes(x.ex))).join("")}</div></div>`:"";
+  const lpExam=exL.filter(x=>x.ex!=="_").length?`<div class="lpex"><span class="flabel">${T2("Provas:","Exams:")}</span><div class="chips" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${exChip("*",T2("Todas as provas","All exams"),lq0.all.filter(q=>exrExams(q).length).length,exSel.includes("*"))}${exL.map(x=>exChip(x.ex,x.ex==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.ex)),x.n,exSel.includes(x.ex))).join("")}</div></div>`:"";
   const lpChip=(val,label)=>`<button type="button" class="chip" data-act="lpN" data-val="${val}" aria-pressed="${lpN===val}">${label}</button>`;
-  const lpChips=nQ>10?`<div class="chips" role="group" aria-label="${T2("Quantidade","Number")}">${[10,20].filter(x=>x<nQ).map(x=>lpChip(x,x)).join("")}${lpChip(0,`${T2("Todas","All")} (${nQ})`)}</div>`:"";
+  const lpChips=nQ>10?`<div class="lpex"><span class="flabel">${T2("Quantidade:","How many:")}</span><div class="chips" role="group" aria-label="${T2("Quantidade","Number")}">${[10,20].filter(x=>x<nQ).map(x=>lpChip(x,x)).join("")}${lpChip(0,`${T2("Todas","All")} (${nQ})`)}</div></div>`:"";
   const tuL=S.tuB!=null;
   // lição anterior/próxima na ordem das aulas da disciplina (fora do Tutor, que tem a própria sequência)
   const LL=tuL?[]:lessonsOf(l.discipline), li=LL.findIndex(x=>x.id===l.id), prevL=li>0?LL[li-1]:null, nextL=li>=0&&li<LL.length-1?LL[li+1]:null;
@@ -4171,7 +4172,11 @@ document.addEventListener("click", async e=>{
   if(act==="pdfDlAll"){ return (S.pdfFiles||[]).forEach((f,i)=>setTimeout(()=>pdfSave(f),i*400)); }
   if(act==="lessonBack"){ if(S.tuB!=null&&S.view==="lesson") return tuUp(); if(history.state&&history.state.v==="lesson"&&history.length>1){ history.back(); return; } return go(S.lessonBack&&S.lessonBack!=="lesson"?S.lessonBack:"study"); }
   if(act==="lpEx"){ const k=a.dataset.d+"|"+a.dataset.t, ex=a.dataset.ex; const all=lpQs(a.dataset.d,a.dataset.t).all; set().lpEx=set().lpEx||{}; let cur=lpExSel(a.dataset.d,a.dataset.t,all);
-    cur=!ex?[]:cur.includes(ex)?cur.filter(x=>x!==ex):cur.concat(ex); if(cur.length&&cur.length===lpExList(all).length) cur=[]; if(cur.length) set().lpEx[k]=cur; else delete set().lpEx[k]; saveProg(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
+    const fx=cur.includes("_")?["_"]:[], exs=lpExList(all).filter(x=>x.ex!=="_").map(x=>x.ex);
+    if(ex==="*") cur=cur.includes("*")?cur.filter(x=>x!=="*"):["*"].concat(fx);
+    else if(ex==="_") cur=cur.includes("_")?cur.filter(x=>x!=="_"):cur.concat("_");
+    else { cur=cur.includes("*")?[ex].concat(fx):cur.includes(ex)?cur.filter(x=>x!==ex):cur.concat(ex); if(exs.length>1&&exs.every(e=>cur.includes(e))) cur=["*"].concat(fx); }
+    if(!cur.length) cur=["*"]; if(cur.length===1&&cur[0]==="*") delete set().lpEx[k]; else set().lpEx[k]=cur; saveProg(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
   if(act==="lpN"){ set().lpN=Number(a.dataset.val)||0; saveProg(); return render(); }
   if(act==="lessonGo"){ const id=a.dataset.id; if(!S.lessons.get(id)) return; S.lessonId=id; S.prog.read=S.prog.read||{}; if(!S.prog.read[id]){ S.prog.read[id]=now(); saveProg(); } try{ history.replaceState({v:"lesson"},"","#lesson"); }catch(_){} render(); window.scrollTo({top:0}); return; }
   if(act==="lessonPractice"){ set().disc=a.dataset.d; set().topic=a.dataset.t; S.session=null; S.fcDeck=null; saveProg(); const n=lpCount(); const lq=lpQs(a.dataset.d,a.dataset.t,true);

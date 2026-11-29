@@ -497,7 +497,8 @@ body.g-drag iframe{pointer-events:none}
 .rk .rk-one{display:flex;flex-wrap:wrap;gap:6px} .rk button.on{border-color:var(--accent);background:var(--accent-soft)}
 .rk .rk-x{display:flex;flex-direction:column;gap:10px;margin:2px 0 8px;padding:4px 0 4px 10px;border-left:3px solid var(--accent);width:100%;flex-basis:100%}
 .rk .rk-i{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:calc(14.5px * var(--fs));line-height:1.5}
-.rk .rk-s{margin-bottom:8px} .rk .rk-a{margin:0 0 8px} .rk .rk-p{background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-bottom:8px} .rk .rk-m{color:var(--ink-2);font-size:.95em} .rk .rk-one button{width:auto;min-height:34px;padding:5px 10px;font-size:13px;border-radius:999px}
+.rk .rk-s{margin-bottom:8px} .rk .rk-a{margin:0 0 8px} .rk .rk-p{background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-bottom:8px} .rk .rk-m{color:var(--ink-2);font-size:.95em}
+.rk .rk-fl{display:flex;gap:6px;flex-wrap:wrap} .rk .rk-x .rk-c{width:auto;min-height:32px;padding:4px 12px;font-size:13px;border-radius:999px;background:var(--surface)} .rk .rk-x .rk-c.on{background:var(--accent);border-color:var(--accent);color:#fff} .rk .rk-one button{width:auto;min-height:34px;padding:5px 10px;font-size:13px;border-radius:999px}
 /* "Não confundir" (23/11/2026): tabela de pares que a banca troca, sempre no fim do arquivo; aparece mesmo com a lição recolhida */
 /* apostila (25/11/2026): perguntas-guia, exemplo resolvido, pare e responda, questão de prova no meio do texto */
 .lesson .call.guia{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent) inset} .lesson .call.guia .ct{color:var(--accent)} .lesson .call.guia ol{margin:4px 0;padding-left:20px} .lesson .call.guia li{margin:4px 0}
@@ -3668,6 +3669,11 @@ function nzAlign(s){ let o=""; for(let i=0;i<s.length;i++){ const b=s[i].normali
 // Justificativa única (22/11/2026): alternativa = why + more (sem repetir); USMLE usa só o why (o more do UWorld é "See the full explanation").
 function optFull(q,o){ if(!o) return ""; return o.more&&q?.standard!=="usmle"&&!/^see (the )?full explanation/i.test(plain(o.more)) ? deepText(o.why,o.more) : (o.why||o.more||""); }
 // Pegadinha/explicação: peg + pegMore. UFPR: deepText; USMLE: explicação completa + objetivo educacional em parágrafo próprio.
+function rkMode(v){ try{ if(v) localStorage.setItem("gab.rkf",v); return localStorage.getItem("gab.rkf")||"all"; }catch(_){ return v||"all"; } } // filtro do ranking: real | fix | all (por aparelho)
+function rkFill(a,d){ const m=rkMode(), A=(a.dataset.qs||"").split(",").map(x=>S.qs.get(x.trim())).filter(Boolean).sort((x,y)=>(y.origin==="real")-(x.origin==="real"));
+  const L=A.filter(q=>m==="all"||(m==="real")===(q.origin==="real")); const nR=A.filter(q=>q.origin==="real").length;
+  const ch=[["real",T2("Prova","Exam"),nR],["fix",T2("Fixação","Drill"),A.length-nR],["all",T2("Ambas","Both"),A.length]].map(([v,t,n])=>`<button type="button" class="rk-c${m===v?" on":""}" data-act="rkF" data-v="${v}" aria-pressed="${m===v}">${t} · ${n}</button>`).join("");
+  d.innerHTML=`<div class="rk-fl">${ch}</div>`+(L.length?L.map((q,i)=>rkRead(q,i)).join(""):`<div class="rk-h">${T2("Nenhuma questão neste filtro.","No questions for this filter.")}</div>`); }
 function rkRead(q,i){ // ranking "Mais cobrados" (29/11/2026): questão em modo leitura — enunciado, resposta esperada, aprofundamento
   const c=content(q).c||{}; const stem=(c.stem||"").replace(/\s*(Qual alternativa traz a resposta esperada\?|Which option gives the expected answer\?)\s*$/i,"");
   const real=q.origin==="real", ok=(c.opts||[])[q.correct], tag=real?`<span class="tag real">${esc(q.exam||"")}</span>`:`<span class="tag">${T2("Fixação","Drill")}</span>`;
@@ -4177,8 +4183,8 @@ document.addEventListener("click", async e=>{
   if(act==="sqFlag"){ const s=S.session, i=Number(a.dataset.i), it=s?.items?.[i]; if(!it) return; const on=exrFlag(it.id); a.setAttribute("aria-pressed",String(!!on)); a.querySelector("span").textContent=on?T2("Dúvida","Unsure"):T2("Marcar dúvida","Flag"); const st=$("#sqstrip"); if(st){ const x=st.scrollLeft; st.innerHTML=sqStrip(s); st.scrollLeft=x; } return; }
   if(act==="exRedo"){ const ex=a.dataset.ex; return startRedo(exrRedo(ex),ex+" · "+T2("erradas e 🚩","missed & 🚩"),"ex"); }
   if(act==="lsnQs"){ const nx=a.nextElementSibling; if(nx&&nx.classList.contains("rk-x")){ nx.remove(); a.classList.remove("on"); return; }
-    const L=(a.dataset.qs||"").split(",").map(x=>S.qs.get(x.trim())).filter(Boolean).sort((x,y)=>(y.origin==="real")-(x.origin==="real")); if(!L.length) return toast(tr("none"));
-    const d=document.createElement("div"); d.className="rk-x"; d.innerHTML=L.map((q,i)=>rkRead(q,i)).join(""); a.after(d); a.classList.add("on"); return; }
+    const d=document.createElement("div"); d.className="rk-x"; a.after(d); a.classList.add("on"); rkFill(a,d); return; }
+  if(act==="rkF"){ rkMode(a.dataset.v); document.querySelectorAll(".rk [data-act=\"lsnQs\"].on").forEach(b=>{ const x=b.nextElementSibling; if(x&&x.classList.contains("rk-x")) rkFill(b,x); }); return; }
   if(act==="exFinal") return startRedo(exrFinal(),"🏁 "+T2("Rodada final","Final round")+" · "+nm(curDisc()),"final");
   if(act==="exZero"){ const ex=a.dataset.ex; return arm(a,T2("Zerar? toque de novo","Reset? tap again"),()=>{ exrZero(ex); toast(T2("Histórico desta prova zerado","Exam history reset")); render(); }); }
   if(act==="sqExam"){ const s=S.session, x=s&&sqExSib(s,Number(a.dataset.d)); if(!x) return; const q=S.qs.get(s.items[0].id); if(q&&curDisc()?.id!==q.discipline){ set().disc=q.discipline; } return startFullExam(x.ex,s.mode==="sim"?"sim":"study"); }

@@ -639,8 +639,10 @@ body.lread main{padding-left:calc(64px + env(safe-area-inset-left,0px));padding-
 .lesson .lspot{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent);border-radius:4px;transition:background 1.4s ease,box-shadow 1.4s ease}
 .lesson .lspot.lspot-out{background:transparent;box-shadow:0 0 0 6px transparent}
 /* barra de progresso da lição: 2 px, só a parte lida, sem trilho */
-#lprog{position:fixed;left:0;top:env(safe-area-inset-top,0px);height:2px;width:100%;z-index:26;pointer-events:none;transform-origin:0 50%;background:var(--accent);opacity:.55;transition:opacity .25s}
-.lprog{position:sticky;top:0;height:2px;margin-bottom:-2px;z-index:6;pointer-events:none;transform-origin:0 50%;background:var(--accent);opacity:.55;transition:opacity .25s}
+/* barra de progresso: 4 px na cor escura da disciplina (29/11, pedido do Léo: a verde de 2 px sumia no sépia); some quando o índice lateral está à vista */
+#lprog{position:fixed;left:0;top:env(safe-area-inset-top,0px);height:4px;width:100%;z-index:26;pointer-events:none;transform-origin:0 50%;background:var(--dcdk);transition:opacity .25s}
+.lprog{position:sticky;top:0;height:4px;margin-bottom:-4px;z-index:6;pointer-events:none;transform-origin:0 50%;background:var(--dcdk);transition:opacity .25s}
+#lprog,.lprog{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 72%,#000)} :root[data-theme="dark"] #lprog,:root[data-theme="dark"] .lprog{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 55%,#fff)}
 #lprog.off,.lprog.off{opacity:0}
 @keyframes qswIn{from{opacity:.35}to{opacity:1}}
 #view .qgrid.qsw,#view .qcol.qsw{animation:qswIn .18s ease-out}
@@ -682,6 +684,16 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 .ltoc button.vesp{font-weight:600;color:var(--accent)}
 .ltoc button:hover{background:var(--pill);color:var(--ink)}
 .ltoc button.on{color:var(--accent);background:var(--accent-soft);font-weight:600}
+/* trilho de progresso à esquerda dos tópicos (29/11): preenche até o tópico atual, na cor escura da disciplina */
+.ltoc{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 72%,#000)} :root[data-theme="dark"] .ltoc{--dcdk:color-mix(in srgb,var(--dc,var(--accent)) 55%,#fff)}
+.ltoc .rail{position:relative;padding-left:14px}
+.ltoc .rail::before,.ltoc .rail::after{content:"";position:absolute;left:4px;top:var(--r0,6px);width:4px;border-radius:2px}
+.ltoc .rail::before{height:calc(var(--r1,100%) - var(--r0,6px));background:color-mix(in srgb,var(--dcdk) 16%,transparent)}
+.ltoc .rail::after{height:var(--rf,0px);background:var(--dcdk);transition:height .25s ease}
+.ltoc .rail button.done{color:var(--ink-2)}
+.ltoc .rail button.on,.ltoc .rail button.vesp{color:var(--dcdk);background:color-mix(in srgb,var(--dcdk) 10%,transparent)}
+.ltoc .rail button.vesp:not(.on){background:none}
+.ltoc summary .tcnt{font-variant-numeric:tabular-nums;color:var(--dcdk)}
 .lesson h2,.lesson h3{scroll-margin-top:84px}
 /* indicador da lição: % de questões ★★/★★★ feitas */
 .lcov{display:inline-block;min-width:2.6em;text-align:center;padding:1px 6px;border-radius:999px;font:600 11px var(--f-ui,inherit);font-variant-numeric:tabular-nums;color:var(--accent);background:var(--accent-soft)}
@@ -2972,11 +2984,16 @@ function lessonToc(art0,nav0){ if(S.tocObs){ S.tocObs.disconnect(); S.tocObs=nul
   const vtx=vb?((vb.querySelector(".ct")?.textContent||"").split("·")[0].trim()||(en?"Night before":"Na véspera")):"";
   const items=hs.map((h,i)=>`<li><button type="button" data-act="tocGo" data-i="${h===vb?"v":i-(vb?1:0)}" class="${h===vb?"vesp":h.tagName==="H3"&&hs.some(x=>x.tagName==="H2")?"sub":""}">${esc(h===vb?vtx:h.textContent)}</button></li>`).join("");
   const nsec=hs.length-(vb?1:0);
-  nav.innerHTML=`<button type="button" class="tochide" data-act="tocTog" title="${en?"Hide contents":"Recolher tópicos"}">»</button>${temas}${hs.length?`<details ${WIDE_L.matches?"open":""}><summary>${en?"Contents":"Tópicos"} · ${nsec}</summary><ol>${items}</ol></details>`:""}${lessonNavHTML(art)}`; nav.hidden=false; tocTogLbl();
+  { const l=S.lessons.get((art.closest("[data-owner]")?.dataset.owner||"").replace(/^L:/,"")), dc=l&&discColor(discById(l.discipline)); if(dc) nav.style.setProperty("--dc",dc); }
+  nav.innerHTML=`<button type="button" class="tochide" data-act="tocTog" title="${en?"Hide contents":"Recolher tópicos"}">»</button>${temas}${hs.length?`<details ${WIDE_L.matches?"open":""}><summary>${en?"Contents":"Tópicos"} · <span class="tcnt">${nsec}</span></summary><ol class="rail">${items}</ol></details>`:""}${lessonNavHTML(art)}`; nav.hidden=false; tocTogLbl();
   nav.querySelector(".ltemas")?.addEventListener("toggle",e=>{ try{ localStorage.setItem("gab.temas",e.target.open?"1":"0"); }catch(_){} });
   if(!hs.length) return;
   const btns=nav.querySelectorAll("details:not(.ltemas) ol button"); let cur=-1;
-  const mark=i=>{ if(i===cur) return; cur=i; btns.forEach((b,k)=>b.classList.toggle("on",k===i)); };
+  const ol=nav.querySelector("ol.rail"), cnt=nav.querySelector("summary .tcnt");
+  const rail=()=>{ if(!ol||!btns.length) return; const f=btns[0], la=btns[btns.length-1], b=btns[Math.max(0,cur)]; if(!f.offsetHeight) return;
+    ol.style.setProperty("--r0",f.offsetTop+"px"); ol.style.setProperty("--r1",(la.offsetTop+la.offsetHeight)+"px"); ol.style.setProperty("--rf",(b.offsetTop+b.offsetHeight-f.offsetTop)+"px"); };
+  const mark=i=>{ if(i===cur) return; cur=i; btns.forEach((b,k)=>{ b.classList.toggle("on",k===i); b.classList.toggle("done",k<i); });
+    if(cnt) cnt.textContent=Math.max(0,i-(vb?1:0)+1)+"/"+nsec; rail(); };
   // tópico atual = último título acima da linha a 35% da altura da tela, recalculado a cada rolagem (29/11, pedido do Léo):
   // antes um IntersectionObserver só recalculava quando o título cruzava a borda da faixa, então o índice só avançava
   // quando o título já tinha saído pelo topo. Escuta em captura para pegar também a rolagem de colunas internas (tela cheia, tela dividida).
@@ -2984,9 +3001,10 @@ function lessonToc(art0,nav0){ if(S.tocObs){ S.tocObs.disconnect(); S.tocObs=nul
     hs.forEach((h,i)=>{ const r=h.getBoundingClientRect(); if(r.height&&r.top<line) best=i; });
     let sc=art.parentElement; while(sc&&sc!==document.body&&!(/(auto|scroll)/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight)) sc=sc.parentElement; if(!sc||sc===document.body) sc=document.scrollingElement; if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<4&&hs[hs.length-1].getBoundingClientRect().top<innerHeight) best=hs.length-1; // fim da lição: último tópico
     mark(best); };
-  const onSc=()=>{ if(!raf) raf=requestAnimationFrame(calc); };
-  document.addEventListener("scroll",onSc,{capture:true,passive:true}); window.addEventListener("resize",onSc,{passive:true});
-  S.tocObs={disconnect(){ document.removeEventListener("scroll",onSc,{capture:true}); window.removeEventListener("resize",onSc); if(raf) cancelAnimationFrame(raf); }};
+  const onSc=()=>{ if(!raf) raf=requestAnimationFrame(calc); }, onRs=()=>{ rail(); onSc(); };
+  nav.querySelector("details:not(.ltemas)")?.addEventListener("toggle",()=>rail());
+  document.addEventListener("scroll",onSc,{capture:true,passive:true}); window.addEventListener("resize",onRs,{passive:true});
+  S.tocObs={disconnect(){ document.removeEventListener("scroll",onSc,{capture:true}); window.removeEventListener("resize",onRs); if(raf) cancelAnimationFrame(raf); }};
   mark(0); calc(); }
 // temas da disciplina abaixo do índice (ordem do cronograma), o atual destacado; abre a lição no ponto salvo
 // aparições do tema nas provas UFPR (questão repetida conta uma vez por prova; sem fixação, Banco ou UWorld) = realW
@@ -4652,7 +4670,10 @@ function lprogUpd(){ let fixed=false;
       if(!bar){ bar=document.createElement("div"); bar.id="lprog"; bar.setAttribute("aria-hidden","true"); document.body.appendChild(bar); } }
     else { bar=sc.querySelector(":scope>.lprog"); if(!bar){ bar=document.createElement("div"); bar.className="lprog"; bar.setAttribute("aria-hidden","true"); sc.prepend(bar); } }
     const fits=r.top>=vt-2&&r.bottom<=vb+2, p=Math.max(0,Math.min(1,(vb-r.top)/Math.max(1,r.height)));
-    bar.style.transform="scaleX("+p.toFixed(4)+")"; bar.classList.toggle("off",fits||r.bottom<vt); }
+    // índice lateral à vista (tela larga) → o trilho dos tópicos substitui a barra (29/11, pedido do Léo)
+    const tc=WIDE_L.matches&&(doc?document.getElementById("ltoc"):art.closest(".qlesson")?.querySelector(":scope>.ltoc")), side=!!(tc&&!tc.hidden&&tc.getClientRects().length&&tc.querySelector("ol.rail"));
+    const l=S.lessons.get((art.closest("[data-owner]")?.dataset.owner||"").replace(/^L:/,"")), dc=l&&discColor(discById(l.discipline)); if(dc&&bar.dataset.dc!==dc){ bar.dataset.dc=dc; bar.style.setProperty("--dc",dc); }
+    bar.style.transform="scaleX("+p.toFixed(4)+")"; bar.classList.toggle("off",side||fits||r.bottom<vt); }
   if(!fixed) document.getElementById("lprog")?.remove(); }
 (()=>{ const _r=render; render=function(){ _r.apply(this,arguments); lprogQ(); };
   document.addEventListener("scroll",lprogQ,{passive:true,capture:true}); window.addEventListener("resize",lprogQ);

@@ -621,18 +621,22 @@ nav.tabs button .tl{display:none}
 /* modo leitura da lição: só o texto (e a anotação) */
 body.lread #view>*:not(.lwrap){display:none!important}
 body.lread .lwrap{display:block!important}
-body.lread #view>.ann-surface:has(.lesson.rvv){display:block!important;max-width:880px;margin:0 auto 12px} /* 29/11/2026: "Na véspera" da revisão final (com o ranking Mais cobrados) também no modo leitura */
+body.lread #view>.ann-surface:has(.lesson.rvv){display:block!important;max-width:var(--lrw,880px);margin:0 auto 12px} /* 29/11/2026: "Na véspera" da revisão final (com o ranking Mais cobrados) também no modo leitura */
 @media (max-width:1149.98px){ body.lread .ltoc,body.lread .lwrap>.gdrag{display:none!important} }
-body.lread .wrap:has(.lwrap){max-width:860px}
+body.lread .wrap:has(.lwrap){max-width:var(--lrw,860px)}
 /* modo leitura em tela larga (tablet deitado/PC): índice lateral continua, recolhível com » (21/11) */
 @media (min-width:1150px){
   html body.lread .lwrap{display:grid!important}
-  html:not(.toc-off) body.lread .wrap:has(.lwrap){max-width:calc(884px + var(--tocw,230px))}
+  html:not(.toc-off) body.lread .wrap:has(.lwrap){max-width:calc(var(--lrw,880px) + 4px + var(--tocw,230px))}
   body.lread .ltoc{top:64px;max-height:calc(100vh - 80px)}
   /* índice colado à borda direita; arrastar a divisória alarga o texto em vez de abrir espaço em branco (27/11) */
   html:not(.toc-off) body.lread .wrap:has(.lwrap){max-width:none}
-  html:not(.toc-off) body.lread .lwrap>.ann-surface{width:100%;max-width:880px;justify-self:center}
+  html:not(.toc-off) body.lread .lwrap>.ann-surface{width:100%;max-width:var(--lrw,880px);justify-self:center}
 }
+/* modo leitura: margens arrastáveis (29/11/2026, pedido do Léo) — alças nas bordas do texto mudam a largura (--lrw, gab.lrw) */
+.lrgrip{position:fixed;top:0;bottom:0;width:22px;z-index:30;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+.lrgrip::after{content:"";width:5px;height:56px;border-radius:3px;background:var(--line);opacity:.9} .lrgrip:hover::after,.lrgrip.drag::after{background:var(--accent)}
+body.lrdrag{user-select:none;cursor:ew-resize}
 /* modo leitura: botões em coluna na margem esquerda do texto quando há espaço (27/11, pedido do Léo) */
 #lreadBar.vt{flex-direction:column;border-radius:24px;opacity:.7;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:none} body.lr-pen #lreadBar.vt{opacity:1} #lreadBar.vt .btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .lrann{display:flex;flex-direction:column;align-items:center} #annHost.inlr{display:flex;flex-direction:column;align-items:center}
@@ -2925,7 +2929,23 @@ function lreadBarX(b){ try{ annPgPos(document.body.classList.contains("ann-lp"))
   if(vt){ b.style.left="max(8px,env(safe-area-inset-left,0px))"; b.style.right="auto"; b.style.top="calc(env(safe-area-inset-top,0px) + 12px)"; return; }
   b.style.left=""; b.style.right=r&&r.right<innerWidth-40?Math.max(12,Math.round(innerWidth-r.right+12))+"px":""; }
 addEventListener("resize",()=>lreadBarX());
-function lreadBar(){ try{ topLsnSync(); }catch(_){} let b=document.getElementById("lreadBar"); const rd=lreadOn(), fl=!rd&&S.view==="lesson"&&!!S.lbOff&&!!document.getElementById("lbtns")&&!topLsnOn();
+function lrwGet(){ try{ return +localStorage.getItem("gab.lrw")||0; }catch(_){ return 0; } }
+function lrwApply(){ const w=lrwGet(); if(w) document.documentElement.style.setProperty("--lrw",w+"px"); else document.documentElement.style.removeProperty("--lrw"); }
+function lrGrip(){ const on=lreadOn(); let G=[...document.querySelectorAll(".lrgrip")]; if(!on){ G.forEach(g=>g.remove()); return; }
+  const col=document.querySelector("#view .lwrap>.ann-surface")||document.querySelector("#view .lwrap article.lesson"); if(!col) return;
+  if(!G.length){ G=["l","r"].map(side=>{ const g=document.createElement("div"); g.className="lrgrip"; g.dataset.side=side; g.title=T2("Arraste para mudar a largura do texto (toque duplo volta ao padrão)","Drag to change text width (double-tap resets)");
+      g.addEventListener("pointerdown",e=>{ e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("drag"); document.body.classList.add("lrdrag"); const r=col.getBoundingClientRect(), cx=r.left+r.width/2;
+        const mv=ev=>{ const w=Math.round(Math.max(480,Math.min(window.innerWidth-24,2*Math.abs(ev.clientX-cx)))); document.documentElement.style.setProperty("--lrw",w+"px"); lrGripPos(); };
+        const up=()=>{ g.classList.remove("drag"); document.body.classList.remove("lrdrag"); g.removeEventListener("pointermove",mv); const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--lrw"))||0; try{ if(w) localStorage.setItem("gab.lrw",w); }catch(_){} lrGripPos(); };
+        g.addEventListener("pointermove",mv); g.addEventListener("pointerup",up,{once:true}); g.addEventListener("pointercancel",up,{once:true}); });
+      g.addEventListener("dblclick",()=>{ try{ localStorage.removeItem("gab.lrw"); }catch(_){} lrwApply(); lrGripPos(); });
+      document.body.appendChild(g); return g; }); }
+  lrGripPos(); requestAnimationFrame(lrGripPos); }
+function lrGripPos(){ const col=document.querySelector("#view .lwrap>.ann-surface")||document.querySelector("#view .lwrap article.lesson"); if(!col) return; const r=col.getBoundingClientRect();
+  document.querySelectorAll(".lrgrip").forEach(g=>{ g.style.left=(g.dataset.side==="l"?Math.max(0,r.left-24):Math.min(window.innerWidth-22,r.right+2))+"px"; }); }
+window.addEventListener("resize",()=>{ if(lreadOn()) lrGripPos(); });
+lrwApply();
+function lreadBar(){ try{ topLsnSync(); }catch(_){} try{ lrGrip(); }catch(_){} let b=document.getElementById("lreadBar"); const rd=lreadOn(), fl=!rd&&S.view==="lesson"&&!!S.lbOff&&!!document.getElementById("lbtns")&&!topLsnOn();
   if(!rd&&!fl){ if(b){ const h=document.getElementById("annHost"); if(h&&b.contains(h)){ document.body.appendChild(h); h.classList.remove("inlr"); } b.remove(); document.body.classList.remove("lr-pen"); } return; }
   if(!b){ b=document.createElement("div"); b.id="lreadBar"; b.setAttribute("role","toolbar"); document.body.appendChild(b); }
   const o="L:"+S.lessonId, on=annOpen(o);

@@ -746,6 +746,13 @@ html.toc-off .lwrap>.gdrag{display:none!important}
 .vfsrow{display:none} body.lread #view>.vfsrow{display:flex!important;align-items:center;justify-content:flex-end;gap:6px;max-width:var(--rvw,860px);margin:0 auto 6px;position:relative;left:var(--rvx,0px)} .vfsrow .lfs-l{font:600 13px var(--f-ui);color:var(--ink-2)} .vfsrow .qfs-v{min-width:44px;text-align:center;font:600 13px var(--f-ui);color:var(--ink)}
 .ltoc .lfsrow{display:none} body.lread .ltoc .lfsrow{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 10px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
 .ltoc .lfsrow .lfs-l{flex:1;font:600 13px var(--f-ui);color:var(--ink-2)} .ltoc .lfsrow .qfs-v{min-width:44px;text-align:center;font:600 13px var(--f-ui);color:var(--ink)}
+/* discreto (Léo, 29/11): sem caixa, no tom dos títulos TEMAS/TÓPICOS */
+body.lread .ltoc .lfsrow{background:none;box-shadow:none;padding:0 10px;margin:2px 0 8px;gap:2px;opacity:.85}
+body.lread #view>.vfsrow{gap:2px;opacity:.85}
+.ltoc .lfsrow .lfs-l,.vfsrow .lfs-l{flex:none;margin-right:6px;font:600 11.5px var(--f-ui);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ltoc .lfsrow .qfs-v,.vfsrow .qfs-v{min-width:36px;font:600 11.5px var(--f-ui);color:var(--muted)}
+.ltoc .lfsrow .btn,.vfsrow .btn{min-width:0!important;width:auto!important;flex:none;background:none!important;box-shadow:none!important;border:0!important;min-height:0;height:auto;padding:3px 6px;font-size:12px;color:var(--muted)}
+.ltoc .lfsrow .btn:hover,.vfsrow .btn:hover{color:var(--ink);background:var(--pill)!important}
 #lreadBar .lfs-v{font:600 11px var(--f-ui);color:var(--ink);text-align:center;align-self:center;min-width:34px}
 @media (min-width:1150px){ .ltoc .tochide{all:unset;cursor:pointer;float:right;font-size:12px;color:var(--muted);padding:2px 8px;border-radius:8px}
 .ltoc .tochide:hover{background:var(--pill);color:var(--ink)} }

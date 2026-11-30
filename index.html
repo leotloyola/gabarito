@@ -1069,7 +1069,7 @@ body.ann-lp .ann-float .ann-size{width:26px;height:26px}
 body.ann-lp .ann-float .ann-sep{margin:2px 1px}
 @media (max-width:1100px){.ann-lbl{display:none}.ann-float .btn{padding:7px 9px;font-size:15px}}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ann-svg.mk{mix-blend-mode:normal;opacity:.4}}:root[data-theme="dark"] .ann-svg.mk{mix-blend-mode:normal;opacity:.4}
-:root.lsn-light .lesson .ann-svg.mk,:root.lsn-light .qlesson .ann-svg.mk,:root.lsn-light .lwrap .ann-svg.mk{mix-blend-mode:multiply;opacity:1}
+:root.lsn-light .lesson .ann-svg.mk,:root.lsn-light .qlesson .ann-svg.mk,:root.lsn-light .lwrap .ann-svg.mk,:root.lsn-light .ann-surface:has(>.ann-content .lesson) .ann-svg.mk{mix-blend-mode:multiply;opacity:1}
 /* lição em fundo claro no tablet, mesmo com o app no escuro */
 :root.lsn-light .lwrap>.ann-surface,:root.lsn-light .lesson,:root.lsn-light .qlesson,:root.lsn-light .sheet.lsheet{--bg:#F5F5F4;--surface:#FFFFFF;--surface-2:#F4F4F5;--pill:rgba(228,228,231,.5);--ink:#18181B;--ink-2:#27272A;--muted:#71717A;--subtle:#A1A1AA;--line:#E4E4E7;--hair:rgba(24,24,27,.06);--accent:#0F766E;--accent-ink:#FFFFFF;--accent-soft:#F0FDFA;--usmle:#4338CA;--usmle-soft:#EEF2FF;--usmle-line:#C7D2FE;--ok:#059669;--ok-soft:#ECFDF5;--ok-bar:#6EE7B7;--bad:#E11D48;--bad-soft:#FFF1F2;--bad-bar:#FDA4AF;--warn:#B45309;--warn-soft:#FFFBEB;--warn-line:#FDE68A;color-scheme:light}
 :root.lsn-light .lesson{background:#FFFFFF;color:#27272A}
@@ -1085,7 +1085,7 @@ body.ann-lp .ann-float .ann-sep{margin:2px 1px}
 :root.lsn-dark .lwrap>.ann-surface,:root.lsn-dark .lesson,:root.lsn-dark .qlesson,:root.lsn-dark .sheet.lsheet{--bg:#101316;--surface:#191e23;--surface-2:#22292f;--pill:rgba(63,63,70,.5);--ink:#e6ebef;--ink-2:#cbd4dc;--muted:#a7b3be;--subtle:#96a3af;--line:#35404a;--hair:rgba(207,222,234,.12);--accent:#83d8c8;--accent-ink:#102b27;--accent-soft:#193b35;--usmle:#A5B4FC;--usmle-soft:#1E1B4B;--usmle-line:#3730A3;--ok:#83d8b3;--ok-soft:#182f29;--ok-bar:#4e9e7d;--bad:#f1a0aa;--bad-soft:#362329;--bad-bar:#b66b78;--warn:#e6c580;--warn-soft:#302b20;--warn-line:#695a35;color-scheme:dark}
 :root.lsn-dark .lesson{background:#191e23;color:var(--ink-2)}
 :root.lsn-dark .qlesson{background:#191e23;border-radius:20px;padding:10px 10px 0;color:var(--ink)}:root.lsn-dark .qlesson .qlbody{background:#191e23}
-:root.lsn-dark .lesson .ann-svg.mk,:root.lsn-dark .qlesson .ann-svg.mk,:root.lsn-dark .lwrap .ann-svg.mk{mix-blend-mode:normal;opacity:.4}
+:root.lsn-dark .lesson .ann-svg.mk,:root.lsn-dark .qlesson .ann-svg.mk,:root.lsn-dark .lwrap .ann-svg.mk,:root.lsn-dark .ann-surface:has(>.ann-content .lesson) .ann-svg.mk{mix-blend-mode:normal;opacity:.4}
 
 .ann-palette{display:flex;gap:5px;align-items:center}.ann-color{width:30px;height:30px;min-width:30px;padding:0;background:var(--swatch)!important;cursor:pointer;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}.ann-color[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
 /* mapa de conceitos */

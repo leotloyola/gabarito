@@ -499,6 +499,13 @@ body.g-drag iframe{pointer-events:none}
 .rk .rk-i{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:calc(14.5px * var(--fs));line-height:1.5}
 .rk .rk-s{margin-bottom:8px} .rk .rk-a{margin:0 0 8px} .rk .rk-p{background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-bottom:8px} .rk .rk-m{color:var(--ink-2);font-size:.95em}
 .rk .rk-fl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 4px} .rk .rk-fl .rk-fh{font-size:13px;color:var(--muted);margin-right:2px} .rk button.rk-0{opacity:.45} .rk .rk-c{width:auto;min-height:32px;padding:4px 12px;font-size:13px;border-radius:999px;background:var(--surface)} .rk .rk-c.on{background:var(--accent);border-color:var(--accent);color:#fff} .rk .rk-one button{width:auto;min-height:34px;padding:5px 10px;font-size:13px;border-radius:999px}
+/* celular: menos margem em volta do texto da lição e do ranking (30/11/2026, pedido do Léo) */
+@media (max-width:600px){
+  body:not(.lread) main:has(#view .lwrap){padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+  .lesson{padding:12px 11px 6px} .lesson .call{padding:10px 10px} .lesson .call.vespera{padding:12px 10px}
+  .rk button{gap:6px;padding:7px 8px} .rk .rk-n{min-width:26px;font-size:.92em} .rk .rk-q{font-size:11px}
+  .rk .rk-x{padding-left:6px} .rk .rk-i{padding:8px 9px}
+}
 /* "Não confundir" (23/11/2026): tabela de pares que a banca troca, sempre no fim do arquivo; aparece mesmo com a lição recolhida */
 /* apostila (25/11/2026): perguntas-guia, exemplo resolvido, pare e responda, questão de prova no meio do texto */
 .lesson .call.guia{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent) inset} .lesson .call.guia .ct{color:var(--accent)} .lesson .call.guia ol{margin:4px 0;padding-left:20px} .lesson .call.guia li{margin:4px 0}

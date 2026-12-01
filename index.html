@@ -852,6 +852,11 @@ details.exg:not([open])>summary .exgc{transform:rotate(-90deg)}details.exg[open]
 .sqtop,.sqbar,.sqstrip,.sqlist,.sq,.sqgrid{min-width:0;max-width:100%}
 .sqpage{min-width:0;max-width:min(860px,100%)}
 html body #view .qgrid.l3.sqwrap>.qcol{overflow-x:hidden}
+/* 01/12/2026 (pedido do Léo): na tela dividida, enunciado e justificativa usam a largura toda da coluna (antes 68ch/70ch deixavam um bloco vazio à direita) */
+html body #view .qgrid.l3 .stem,html body #view .qgrid.l3 .answer-comment-text,.sqpage .answer-comment-text{max-width:none}
+html body #view .qgrid.l3.sqwrap>.qcol>:is(.ann-surface,.sqtop){align-self:stretch}
+/* 01/12/2026: lição no painel ao lado com margens laterais menores (modo leitura mantém as margens arrastáveis) */
+.qlesson .qlbody .lesson{padding-left:8px;padding-right:8px} .qlesson .qlbody .lesson .call{padding-left:12px;padding-right:12px} .qlesson .qlbody .lesson .call.vespera ul{padding-left:16px}
 @media(max-width:480px){ .sqsc .mu,.sqcur{display:none} .sqbar{gap:4px} .sqsc{margin-left:auto} .sqann .ann-tg,.sqtop .qfsd>summary{padding-inline:8px} }
 .sqcur{margin-left:auto;flex:none;font:600 12.5px var(--f-ui);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 

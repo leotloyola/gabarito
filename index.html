@@ -740,6 +740,11 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 .ltoc .ltemas{margin-bottom:10px} /* temas da disciplina acima do índice da lição (27/11, pedido do Léo) */
 .ltoc .ltemas summary{pointer-events:auto!important;cursor:pointer}
 .ltoc .ltemas button{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:5px 10px}
+.ltoc .ltemas li.tgh{margin-top:6px} .ltoc .ltemas li.tgh:first-child{margin-top:0}
+.ltoc .ltemas button.tgb{align-items:center;gap:8px;padding:6px 10px;font:600 11.5px var(--f-ui);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);background:var(--pill)}
+.ltoc .ltemas button.tgb small{font:500 11px var(--f-ui);text-transform:none;letter-spacing:0;color:var(--muted)}
+.ltoc .ltemas .tgc{display:inline-block;width:1.4em;text-align:center;font-size:11px;color:var(--muted);transition:transform .18s}
+.ltoc .ltemas button.tgb[aria-expanded="false"] .tgc{transform:rotate(-90deg)}
 .ltoc .ltemas .tn{min-width:1.4em;font-variant-numeric:tabular-nums;opacity:.7}
 .ltoc .ltemas button.on{cursor:default}
 .ltoc .ltemas button[disabled]{opacity:.45;cursor:default}
@@ -2567,7 +2572,7 @@ function exrRow(ex){ const t=exrStats(ex); if(!t||(!t.ans&&!t.f)) return ""; con
 // grupos P1/P2 recolhíveis na lista de provas (23/11/2026, pedido do Léo); aberto/fechado gravado em settings.exgrp (disciplina|grupo), vale para todos os aparelhos
 function exgMap(){ return Object.assign({},set()?.exgrp||{}); }
 function exgOpen(k){ return exgMap()[k]!==0; }
-document.addEventListener("toggle",e=>{ const d=e.target; if(!d.matches?.("details.exg")) return; const m=exgMap(); if(d.open) delete m[d.dataset.k]; else m[d.dataset.k]=0; set().exgrp=m; saveProg(); },true);
+document.addEventListener("toggle",e=>{ const d=e.target; if(!d.matches?.("details.exg[data-k]")) return; const m=exgMap(); if(d.open) delete m[d.dataset.k]; else m[d.dataset.k]=0; set().exgrp=m; saveProg(); },true);
 function fullExamsHTML(){ const d=curDisc(); if(!d||set().std==="usmle") return ""; const L=fullExams(d.id); if(!L.length) return "";
   const last=ex=>(S.prog.sims||[]).filter(s=>s.exam===ex&&(s.ts||0)>(exrOf(ex).z||0)).slice(-1)[0];
   const fin=exrFinal().length;
@@ -2786,7 +2791,9 @@ function lessonsListHTML(){ const d=curDisc(); if(!d) return ""; const L=lessons
   const miss=(d.topics||[]).filter(t=>!lessonOf(d.id,t.id));
   const missH=miss.length?`<div class="eyebrow" style="margin:16px 4px 8px">${T2("Temas sem lição","Topics without a lesson")} · ${miss.length}</div><div class="panel"><div class="list">${miss.map(t=>`<button type="button" class="li" data-act="askLesson" data-d="${esc(d.id)}" data-t="${esc(t.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(nm(t))}</b><br><small style="color:var(--subtle)">${esc(t.exam||"")}${t.exam?" · ":""}${realW(d.id,t.id)?esc(wtTxt(realW(d.id,t.id)))+" · ":""}${T2("toque para pedir a lição ao Claude","tap to request the lesson from Claude")}</small></span><span class="st no">✉</span></button>`).join("")}</div></div>`:"";
   if(!L.length) return `${rvH}<p class="empty">${T2("Ainda não há lições nesta disciplina.","No lessons in this discipline yet.")}</p>${missH}`;
-  return `${rvH}<button class="btn small" data-act="discPdf" style="margin-bottom:10px">⬇ ${T2("Baixar disciplina em PDF","Download discipline as PDF")}</button><div class="panel"><div class="list">${L.map(l=>{ const t=(d.topics||[]).find(x=>x.id===l.topic), cv=lsnCov(l.discipline,l.topic); return `<button type="button" class="li" data-act="lesson" data-id="${esc(l.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(l.title)}</b><br><small style="color:var(--subtle)">${esc(t?.exam||"")}${t?wtMeta(d.id,t.id):""}${l.minutes?` · ${l.minutes} min`:""}${cv?` · ${cv.n}/${cv.of} ${T2(cv.hi?"questões ★★+ feitas":"questões feitas",cv.hi?"★★+ questions done":"questions done")}${cv.acc!=null?" · "+lsnAccTxt(cv):""}`:""}</small></span>${cv?lsnRing(cv,"st"):`<span class="st no">›</span>`}</button>`; }).join("")}</div></div>${missH}`; }
+  const G=temGroups(d.id,L), row=l=>{ const t=(d.topics||[]).find(x=>x.id===l.topic), cv=lsnCov(l.discipline,l.topic); return `<button type="button" class="li" data-act="lesson" data-id="${esc(l.id)}"><span class="t" style="font-family:var(--f-ui)"><b>${ddot(d)}${esc(l.title)}</b><br><small style="color:var(--subtle)">${esc(t?.exam||"")}${t?wtMeta(d.id,t.id):""}${l.minutes?` · ${l.minutes} min`:""}${cv?` · ${cv.n}/${cv.of} ${T2(cv.hi?"questões ★★+ feitas":"questões feitas",cv.hi?"★★+ questions done":"questions done")}${cv.acc!=null?" · "+lsnAccTxt(cv):""}`:""}</small></span>${cv?lsnRing(cv,"st"):`<span class="st no">›</span>`}</button>`; };
+  const body=G?[...G.keys()].map(g=>{ const k=d.id+"|"+g, n=G.get(g); return `<details class="panel exg tgl" data-tk="${esc(k)}"${temGrpOpen(k)?" open":""}><summary><h2>${esc(g)}</h2><small>${n} ${T2(n===1?"lição":"lições",n===1?"lesson":"lessons")}</small><span class="exgc" aria-hidden="true">▾</span></summary><div class="list">${L.filter(l=>temGrpOf(d.id,l.topic)===g).map(row).join("")}</div></details>`; }).join(""):`<div class="panel"><div class="list">${L.map(row).join("")}</div></div>`;
+  return `${rvH}<button class="btn small" data-act="discPdf" style="margin-bottom:10px">⬇ ${T2("Baixar disciplina em PDF","Download discipline as PDF")}</button>${body}${missH}`; }
 // "Ler a lição completa": a prosa abaixo do botão .lfull-sw fica recolhida; estado aberto lembrado por lição
 const LFULL_ON="Recolher a lição completa", LFULL_OFF="Ler a lição completa";
 // Apostila (25/11/2026, pedido do Léo): questão de prova dentro da lição, respondível no lugar.
@@ -3110,12 +3117,28 @@ function lessonNavHTML(art){ if(S.view!=="lesson"||S.tuB!=null||!art.closest("#v
   const LL=lessonsOf(l.discipline), i=LL.findIndex(x=>x.id===l.id); if(i<0) return ""; const pv=i>0?LL[i-1]:null, nx=i<LL.length-1?LL[i+1]:null; if(!pv&&!nx) return "";
   const nb=(x,dir)=>x?`<button type="button" class="tpnav${dir>0?" nx":""}" data-act="tocPopL" data-id="${esc(x.id)}"><small>${dir<0?"← "+T2("Anterior","Previous"):T2("Próxima","Next")+" →"}</small><span>${esc(x.title)}</span></button>`:"<span></span>";
   return `<div class="tpf">${nb(pv,-1)}${nb(nx,1)}</div>`; }
+// grupos P1/P2 recolhíveis na lista de temas (01/12/2026, pedido do Léo): só quando a disciplina tem 2+ provas (P1, P2…);
+// aberto/fechado em settings.tmgrp (disciplina|grupo), sincroniza; o grupo do tema atual sempre aparece aberto ao abrir a lição
+function temGrpOf(dId,tId){ const e=String((discById(dId)?.topics||[]).find(x=>x.id===tId)?.exam||"").trim(); return (e.match(/^(P\d+|PS|T\d+|FINAL)/i)||[e?e.split(/\s/)[0]:T2("Outros","Other")])[0].toUpperCase(); }
+function temGroups(dId,L){ const m=new Map(); for(const l of L){ const g=temGrpOf(dId,l.topic); m.set(g,(m.get(g)||0)+1); } return m.size>1?m:null; }
+function temGrpOpen(k){ return (set()?.tmgrp||{})[k]!==0; }
+function temGrpSet(k,open){ const m=Object.assign({},set().tmgrp||{}); if(open) delete m[k]; else m[k]=0; set().tmgrp=m; saveProg(); }
+function temGrpHead(k,g,n,open){ return `<li class="tgh"><button type="button" class="tgb" data-tgk="${esc(k)}" aria-expanded="${open}"><span class="tgc" aria-hidden="true">▾</span><b>${esc(g)}</b><small>${n} ${T2(n===1?"tema":"temas",n===1?"topic":"topics")}</small></button></li>`; }
+document.addEventListener("click",e=>{ const b=e.target.closest?.("button.tgb[data-tgk]"); if(!b) return; e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.tgk, open=b.getAttribute("aria-expanded")!=="true"; temGrpSet(k,open);
+  document.querySelectorAll("button.tgb").forEach(x=>{ if(x.dataset.tgk===k) x.setAttribute("aria-expanded",String(open)); });
+  document.querySelectorAll("li[data-tg]").forEach(li=>{ if(li.dataset.tg===k) li.hidden=!open; });
+  document.querySelectorAll("details.tgl[data-tk]").forEach(d=>{ if(d.dataset.tk===k) d.open=open; }); },true);
+document.addEventListener("toggle",e=>{ const d=e.target; if(!d.matches?.("details.tgl[data-tk]")) return; if(temGrpOpen(d.dataset.tk)!==d.open) temGrpSet(d.dataset.tk,d.open); },true);
 function lessonTemasHTML(art){ if(S.tuB!=null&&S.view==="lesson") return ""; const id=(art.closest("[data-owner]")?.dataset.owner||"").replace(/^L:/,""), cur=S.lessons.get(id); if(!cur) return "";
   const L=lessonsOf(cur.discipline); if(L.length<2) return ""; const pane=!!art.closest(".qlesson"), en=set().lang==="en";
   let open=WIDE_L.matches; try{ const v=localStorage.getItem("gab.temas"); if(v!=null) open=v==="1"; }catch(_){}
+  const G=temGroups(cur.discipline,L), curG=G?temGrpOf(cur.discipline,cur.topic):null;
   const items=L.map((l,i)=>{ const on=l.id===cur.id, nm=topicName(l.discipline,l.topic)||l.title||"", no=pane&&!on&&!lpQs(l.discipline,l.topic).all.length;
+    const g=G?temGrpOf(l.discipline,l.topic):null, gk=g!=null?cur.discipline+"|"+g:"", gOpen=g==null||g===curG||temGrpOpen(gk);
+    const head=g!=null&&(i===0||temGrpOf(L[i-1].discipline,L[i-1].topic)!==g)?temGrpHead(gk,g,G.get(g),gOpen):"";
     const at=on?`aria-current="true"`:pane?`data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}"`:`data-act="lessonGo" data-id="${esc(l.id)}"`;
-    return `<li><button type="button" ${at} class="${on?"on":""}"${no?" disabled":""} title="${esc(l.title||nm)}"><span class="tn">${i+1}</span><span>${esc(nm)}</span>${(k=>k?`<span class="tqn" title="${T2(`${k} questões em provas UFPR (repetida conta em cada prova)`,`${k} UFPR exam questions (repeats count per exam)`)}">${k}q</span>`:"")(realW(l.discipline,l.topic))}${lsnRing(lsnCov(l.discipline,l.topic),"tr")}</button></li>`; }).join("");
+    return `${head}<li${g!=null?` data-tg="${esc(gk)}"${gOpen?"":" hidden"}`:""}><button type="button" ${at} class="${on?"on":""}"${no?" disabled":""} title="${esc(l.title||nm)}"><span class="tn">${i+1}</span><span>${esc(nm)}</span>${(k=>k?`<span class="tqn" title="${T2(`${k} questões em provas UFPR (repetida conta em cada prova)`,`${k} UFPR exam questions (repeats count per exam)`)}">${k}q</span>`:"")(realW(l.discipline,l.topic))}${lsnRing(lsnCov(l.discipline,l.topic),"tr")}</button></li>`; }).join("");
   return `<details class="ltemas"${open?" open":""}><summary>${en?"Topics":"Temas"} · ${L.length}</summary><ol>${items}</ol></details>`; }
 function tocTogLbl(){ const b=$("#tocTog"); if(!b) return; const off=document.documentElement.classList.contains("toc-off"); b.hidden=false; b.setAttribute("aria-pressed",String(!off)); b.textContent="☰ "+T2("Tópicos","Contents"); b.title=off?T2("Mostrar tópicos","Show contents"):T2("Recolher tópicos","Hide contents"); }
 /* ---------- PDF (download) ---------- */

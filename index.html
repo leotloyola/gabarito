@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#F5F5F4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
 /* Soft Light & Clean — paleta Tailwind (stone/zinc/teal/emerald/rose), cantos 2xl, sombras quase invisíveis, bordas mínimas */
 :root{
@@ -1196,6 +1196,9 @@ mark.qhl{background:color-mix(in srgb,var(--qd,var(--accent)) 15%,transparent);c
 .qmeta .qm-a .sqflag span:empty{display:none}.qmeta .qm-a .sqflag span{font:600 12px var(--f-ui,system-ui)}
 .qmeta .qm-a .qlang{box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;overflow:hidden}
 .qsubj{font:500 13.5px/1.45 var(--f-ui,system-ui);color:var(--ink-2);margin-top:2px}.qsubj b{color:var(--muted);font-weight:600}
+/* fonte das questões no escuro (01/12/2026, Léo escolheu paleta grafite + Literata): enunciado e alternativas; prova em rolagem (fundo escuro) também */
+:root[data-theme="dark"] :is(.qgrid,.sqgrid) :is(.stem,.otext),body.sqdk .sqgrid :is(.stem,.otext){font-family:"Literata",var(--f-read)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.qgrid,.sqgrid) :is(.stem,.otext){font-family:"Literata",var(--f-read)}}
 </style>
 </head>
 <body>

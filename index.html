@@ -370,6 +370,16 @@ mark.srh{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0
 .lesson>h2,mark.srh{scroll-margin-top:96px}
 mark.lfh{background:color-mix(in srgb,#FACC15 55%,transparent);color:inherit;border-radius:2px;padding:0;scroll-margin:96px 0}
 mark.lfh.cur{background:#F59E0B;color:#1a1a1a;box-shadow:0 0 0 2px #F59E0B}
+#sgPanel{position:fixed;z-index:76;right:8px;width:min(420px,calc(100vw - 16px));max-height:min(78vh,calc(100vh - 90px));display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.22),0 0 0 1px var(--hair)}
+#sgPanel .sg-h{display:flex;align-items:center;gap:8px;font:600 15px var(--f-ui)} #sgPanel .sg-h b{flex:1} #sgPanel .sg-n{font-size:12px;color:var(--muted)}
+#sgPanel .sg-f{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:10px;border:1px solid var(--hair);background:var(--bg);color:var(--ink);font:15px var(--f-ui)}
+#sgPanel .sg-l{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
+#sgPanel .sg-l li{display:flex;align-items:flex-start;gap:10px;padding:7px 2px;border-top:1px solid var(--hair);font:14.5px/1.4 var(--f-ui)} #sgPanel .sg-l li:first-child{border-top:0}
+#sgPanel .sg-l li b{min-width:62px;font-family:var(--f-mono,monospace);color:var(--accent)} #sgPanel .sg-l li span{flex:1} #sgPanel .sg-l li .btn{padding:2px 6px;opacity:.7}
+#sgPanel .sg-alt{display:block;color:var(--muted);font-size:12.5px;margin-top:2px} #sgPanel .sg-none{margin:4px 0 0;font:12.5px var(--f-ui);color:var(--muted)}
+#sgTip{position:fixed;z-index:80;padding:8px 11px;border-radius:12px;background:var(--ink);color:var(--bg);font:14px/1.4 var(--f-ui);box-shadow:0 6px 20px rgba(0,0,0,.25)} #sgTip b{margin-right:4px}
+::highlight(sigla){text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+@media print{#sgPanel,#sgTip{display:none}}
 #lfBar{position:fixed;z-index:75;transform:translateX(-50%);display:flex;align-items:center;gap:4px;width:min(440px,calc(100vw - 16px));padding:4px 4px 4px 10px;border-radius:999px;background:var(--surface);box-shadow:0 4px 18px rgba(0,0,0,.18),0 0 0 1px var(--hair)}
 #lfBar input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:6px 2px;outline:none}
 #lfBar input::-webkit-search-cancel-button{display:none}
@@ -1149,6 +1159,7 @@ body.ann-lp .ann-float .ann-sep{margin:2px 1px}
 <div id="layer"></div>
 <script src="config.js"></script>
 <script src="sinonimos.js"></script>
+<script src="siglas.js"></script>
 <script src="cx.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -1624,7 +1635,7 @@ function annRefresh(owner){
   if($("#layer").innerHTML&&S.qs.has(owner)){ bankPreview(owner); requestAnimationFrame(()=>annInit($("#layer"))); return; }
   document.querySelectorAll("[data-ann-bar]").forEach(b=>{ const o=b.dataset.annBar; b.outerHTML=annBar(o,b.dataset.mark==="1"); });
   document.querySelectorAll("[data-ann-surface]").forEach(s=>{ annAuto(s.dataset.owner); s.classList.toggle("ann-auto",annIsAuto(s.dataset.owner)); s.classList.toggle("ann-enabled",annOpen(s.dataset.owner)); });
-  annInit($("#view")); if($("#layer").innerHTML) annInit($("#layer")); lreadBar(); lfSync();
+  annInit($("#view")); if($("#layer").innerHTML) annInit($("#layer")); lreadBar(); lfSync(); sgSync();
 }
 function annPt(e,g){ return [e.clientX-g.sr.left,e.clientY-g.sr.top,e.pointerType==="pen"||e.pressure>0&&e.pressure!==.5?Math.max(.05,Math.min(1,e.pressure||.5)):.5]; }
 function annSegDist(p,a,b){ const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy; let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy); }
@@ -1942,7 +1953,7 @@ window.addEventListener("popstate", e=>{
 function inSession(){ return (S.session && !S.session.done && (S.view==="study"||S.view==="review") && (S.view==="review"?S.session.kind==="review":S.session.kind!=="review")) || (S.view==="cards" && S.fcDeck && S.fcDeck.i < S.fcDeck.ids.length); }
 function render(){ document.body.classList.remove("lpread","lpfull","sqdk"); document.getElementById("lpFullBtn")?.remove(); document.body.classList.toggle("focus", !!inSession() && set().focus!==false || lreadOn()); document.body.classList.toggle("lread", lreadOn()); document.body.classList.toggle("qnav-on",!!(S.session&&!S.session.done&&(S.view==="study"||S.view==="review"))); document.documentElement.lang=set().lang==="en"?"en":"pt-BR"; renderCtx(); renderTabs(); const v=$("#view");
   if(!S.catalog){ v.innerHTML = S.dbState==="loading"? `<p class="empty">${tr("loading")}…</p>` : `<div class="panel"><h2>${tr("noData")}</h2><p class="lede">${tr("howAddTxt")}</p></div>`; return; }
-  ({home:vHome, study:vStudy, review:vReview, cards:vCards, stats:vStats, bank:vBank, plan:vPlan, tutor:vTutor, mapa:vMapa, lesson:vLesson, search:vSearch}[S.view]||vHome)(v); annInit(v); lreadBar(); lfSync();
+  ({home:vHome, study:vStudy, review:vReview, cards:vCards, stats:vStats, bank:vBank, plan:vPlan, tutor:vTutor, mapa:vMapa, lesson:vLesson, search:vSearch}[S.view]||vHome)(v); annInit(v); lreadBar(); lfSync(); sgSync();
 }
 
 /* ---------- MODO: Provas UFPR × Steps USMLE ----------
@@ -2264,7 +2275,7 @@ function sqRvOf(s){ const q0=S.qs.get(s.items[0]?.id); if(!q0||!s.exam) return n
   return g==="FINAL"?(R.find(l=>l.review==="all")||null):(R.find(l=>String(l.review).toUpperCase()===g)||null); }
 function sqPmTog(rv,lsn,cur){ if(!rv||!lsn) return ""; return `<span class="seg sqpm" role="group" aria-label="${T2("Coluna da direita","Right column")}"><button type="button" data-act="sqPM" data-v="rv" aria-pressed="${cur==="rv"}" title="${T2("Revisão final da prova","Final exam review")}">▦ ${T2("Revisão","Review")}</button><button type="button" data-act="sqPM" data-v="l" aria-pressed="${cur==="l"}" title="${T2("Lição do tema da questão","Lesson of the question's topic")}">📖 ${T2("Lição","Lesson")}</button></span>`; }
 function sqRvPaneHTML(l,tog){ const {vesp,body}=rvSplit(l), o="L:"+l.id;
-  return `<aside class="qlesson sqrv" data-k="rv|${esc(l.id)}" aria-label="${T2("Revisão final","Final review")}"><div class="qdrag" role="separator" aria-orientation="vertical" title="${T2("Arraste para ajustar · duplo clique restaura","Drag to resize · double-click to reset")}"></div><div class="qlh">${tog}<b>▦ ${esc(l.title)}</b><span class="row"><button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar (Ctrl+F)","Find (Ctrl+F)")}" aria-label="${T2("Buscar","Find")}">🔍</button>${annBar(o,false)}<button type="button" class="btn small ghost" data-act="lpane" aria-label="${T2("Ocultar painel","Hide panel")}" title="${T2("Ocultar painel","Hide panel")}">✕</button></span></div><div class="qlbody" data-l="${esc(l.id)}">${vesp?annSurfaceHTML(o+"#v",o,`<article class="lesson rvv" lang="pt-BR">${vesp}</article>`):""}${annSurfaceHTML(o,o,`<article class="lesson review" lang="pt-BR">${rvWeights(l.discipline,body)}</article>`)}</div></aside>`; }
+  return `<aside class="qlesson sqrv" data-k="rv|${esc(l.id)}" aria-label="${T2("Revisão final","Final review")}"><div class="qdrag" role="separator" aria-orientation="vertical" title="${T2("Arraste para ajustar · duplo clique restaura","Drag to resize · double-click to reset")}"></div><div class="qlh">${tog}<b>▦ ${esc(l.title)}</b><span class="row"><button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar (Ctrl+F)","Find (Ctrl+F)")}" aria-label="${T2("Buscar","Find")}">🔍</button>${sgBtn()}${annBar(o,false)}<button type="button" class="btn small ghost" data-act="lpane" aria-label="${T2("Ocultar painel","Hide panel")}" title="${T2("Ocultar painel","Hide panel")}">✕</button></span></div><div class="qlbody" data-l="${esc(l.id)}">${vesp?annSurfaceHTML(o+"#v",o,`<article class="lesson rvv" lang="pt-BR">${vesp}</article>`):""}${annSurfaceHTML(o,o,`<article class="lesson review" lang="pt-BR">${rvWeights(l.discipline,body)}</article>`)}</div></aside>`; }
 // liga cada linha da tabela ao tema pelo título da seção (mesma regra do peso do tema: número "05" ou nome igual)
 function sqRvTag(art,dId){ const d=discById(dId); const norm=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim(); let cur=null;
   for(const el of art.querySelectorAll("h2,h3,tbody tr")){ if(el.tagName==="TR"){ if(cur) el.dataset.tp=cur; continue; }
@@ -2319,7 +2330,7 @@ function lpFit(){ const g=$("#view .qgrid.l3"); if(!g) return; if(!LP_Q.matches)
   const top=g.getBoundingClientRect().top+(window.scrollY||0), tb=$("nav.tabs"), tr0=tb&&getComputedStyle(tb).display!=="none"?tb.getBoundingClientRect():null, nh=(tr0&&tr0.top>innerHeight/2?tr0.height:0)+12;
   g.style.setProperty("--qh",Math.max(320,Math.round((window.visualViewport?.height||innerHeight)-top-nh))+"px"); if(window.scrollY) window.scrollTo(0,0); }
 window.addEventListener("resize",()=>{ if($("#view .qgrid.l3")) lpFit(); annLpPos(); });
-function lpPaneHTML(lsn){ return `<aside class="qlesson" data-k="${esc(lsn.id+"|"+(S.lpRead?1:0)+(S.lpFull?1:0)+(annOpen("L:"+lsn.id)?1:0)+"|"+(lsn.updated||"")+"|"+(lsn.html||"").length)}" aria-label="${T2("Lição do tema","Topic lesson")}"><div class="qdrag" role="separator" aria-orientation="vertical" title="${T2("Arraste para ajustar · duplo clique restaura","Drag to resize · double-click to reset")}"></div><div class="qlh"><b>📖 ${esc(lsn.title)}</b><span class="row">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button>${mmBtn(lsn,true)}<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${annBar("L:"+lsn.id,false)}<button type="button" class="btn small ghost" data-act="lpRead" title="${T2("Esconde o cabeçalho da lição; a questão continua à esquerda (Esc sai)","Hides the lesson header; the question stays on the left (Esc exits)")}">${S.lpRead?"✕ "+T2("Sair da leitura","Exit reading"):"📖 "+T2("Ler","Read")}</button><button type="button" class="btn small ghost" data-act="lpane" aria-label="${T2("Ocultar painel","Hide panel")}" title="${T2("Ocultar painel","Hide panel")}">✕</button></span></div><div class="qlbody" data-l="${esc(lsn.id)}">${annSurfaceHTML("L:"+lsn.id,"L:"+lsn.id,`<article class="lesson" lang="pt-BR">${lsnHtml(lsn)}</article>`)}</div>${S.lpRead?`<div class="lprBar" role="toolbar">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button><button type="button" class="btn small ghost" data-act="lfind" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${S.annId==="L:"+lsn.id?"":`<button type="button" class="btn small ghost" data-act="annToggle" data-q="${esc("L:"+lsn.id)}" title="${T2("Anotar","Annotate")}">✍</button>`}<button type="button" class="btn small ghost" data-act="lpRead" aria-label="${T2("Sair do modo leitura","Exit reading mode")}" title="${T2("Sair do modo leitura","Exit reading mode")}">✕</button></div>`:""}${lpTopicNav(lsn)}</aside>`; }
+function lpPaneHTML(lsn){ return `<aside class="qlesson" data-k="${esc(lsn.id+"|"+(S.lpRead?1:0)+(S.lpFull?1:0)+(annOpen("L:"+lsn.id)?1:0)+"|"+(lsn.updated||"")+"|"+(lsn.html||"").length)}" aria-label="${T2("Lição do tema","Topic lesson")}"><div class="qdrag" role="separator" aria-orientation="vertical" title="${T2("Arraste para ajustar · duplo clique restaura","Drag to resize · double-click to reset")}"></div><div class="qlh"><b>📖 ${esc(lsn.title)}</b><span class="row">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button>${mmBtn(lsn,true)}<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${sgBtn()}${annBar("L:"+lsn.id,false)}<button type="button" class="btn small ghost" data-act="lpRead" title="${T2("Esconde o cabeçalho da lição; a questão continua à esquerda (Esc sai)","Hides the lesson header; the question stays on the left (Esc exits)")}">${S.lpRead?"✕ "+T2("Sair da leitura","Exit reading"):"📖 "+T2("Ler","Read")}</button><button type="button" class="btn small ghost" data-act="lpane" aria-label="${T2("Ocultar painel","Hide panel")}" title="${T2("Ocultar painel","Hide panel")}">✕</button></span></div><div class="qlbody" data-l="${esc(lsn.id)}">${annSurfaceHTML("L:"+lsn.id,"L:"+lsn.id,`<article class="lesson" lang="pt-BR">${lsnHtml(lsn)}</article>`)}</div>${S.lpRead?`<div class="lprBar" role="toolbar">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button><button type="button" class="btn small ghost" data-act="lfind" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${sgBtn()}${S.annId==="L:"+lsn.id?"":`<button type="button" class="btn small ghost" data-act="annToggle" data-q="${esc("L:"+lsn.id)}" title="${T2("Anotar","Annotate")}">✍</button>`}<button type="button" class="btn small ghost" data-act="lpRead" aria-label="${T2("Sair do modo leitura","Exit reading mode")}" title="${T2("Sair do modo leitura","Exit reading mode")}">✕</button></div>`:""}${lpTopicNav(lsn)}</aside>`; }
 function questionHTML(q, it, reveal, simMode, sc){ // sc = prova em página única (rolagem)
   const lsnRow=!simMode&&lessonOf(q.discipline,q.topic); // botão "Lição do tema" junto da explicação, sem precisar subir até as etiquetas
   const {c, lang, fallback} = content(q); if(!c) return "";
@@ -2879,7 +2890,7 @@ function vLesson(v){ const l=S.lessons.get(S.lessonId)||(S.lessonId&&/:revisao-a
   const practiceTop=nQ?`<button class="btn small primary" data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}">▶ ${T2("Praticar","Practice")} · ${lpN&&lpN<nQ?lpN:nQ}</button>`:"";
   v.innerHTML=`${tuL?tuCrumb(T2("Lição","Lesson")):""}<div class="row" style="justify-content:space-between"><button class="btn small ghost" data-act="lessonBack">← ${tuL?T2("Voltar ao bloco","Back to block"):T2("Voltar","Back")}</button><span class="row" style="gap:8px">${l.minutes?`<span class="mono" style="font-size:12px;color:var(--muted)">~${l.minutes} min</span>`:""}${cvL?`<span class="lcovh">${T2(cvL.hi?"★★+ feitas":"Feitas",cvL.hi?"★★+ done":"Done")} ${cvL.n}/${cvL.of} ${lsnCovTag(cvL)}${cvL.acc!=null?`<span class="lacc ${cvL.acc>=70?"ok":cvL.acc<50?"bad":""}">${lsnAccTxt(cvL)}</span>`:""}</span>`:""}</span></div>
    <div><div class="eyebrow">${esc(nm(d))} · ${rv?T2("Revisão final","Final review")+" · "+esc(reviewExamName(l)):T2("Lição","Lesson")+(t?.exam?" · "+esc(t.exam):"")}${!rv&&t?" "+wtPill(d.id,t.id):""}</div><h1>${esc(l.title)}</h1></div>
-   <div class="row" id="lbtns">${practiceTop}${mmBtn(l)}<button class="btn small" data-act="lessonPdf" title="${T2("Baixa a lição em PDF: escolha o conteúdo, o gabarito, a coluna para anotar e as cores","Download the lesson as PDF: pick content, answer key, notes column and colors")}">⬇ ${T2("Exportar PDF","Export PDF")}</button><button class="btn small" data-act="tocTog" id="tocTog" hidden></button><button class="btn small" data-act="lfind" title="${T2("Buscar um termo nesta lição (Ctrl+F)","Find a term in this lesson (Ctrl+F)")}">🔍 ${T2("Buscar","Find")}</button><button class="btn small" data-act="lread" title="${T2("Esconde menus e barras; a anotação continua disponível (Esc sai)","Hides menus and bars; annotation stays available (Esc exits)")}">📖 ${T2("Modo leitura","Reading mode")}</button>${lfsHTML()}${annBar("L:"+l.id,false)}</div>
+   <div class="row" id="lbtns">${practiceTop}${mmBtn(l)}<button class="btn small" data-act="lessonPdf" title="${T2("Baixa a lição em PDF: escolha o conteúdo, o gabarito, a coluna para anotar e as cores","Download the lesson as PDF: pick content, answer key, notes column and colors")}">⬇ ${T2("Exportar PDF","Export PDF")}</button><button class="btn small" data-act="tocTog" id="tocTog" hidden></button><button class="btn small" data-act="lfind" title="${T2("Buscar um termo nesta lição (Ctrl+F)","Find a term in this lesson (Ctrl+F)")}">🔍 ${T2("Buscar","Find")}</button>${sgBtn("",1)}<button class="btn small" data-act="lread" title="${T2("Esconde menus e barras; a anotação continua disponível (Esc sai)","Hides menus and bars; annotation stays available (Esc exits)")}">📖 ${T2("Modo leitura","Reading mode")}</button>${lfsHTML()}${annBar("L:"+l.id,false)}</div>
    ${rvV?annSurfaceHTML("L:"+l.id+"#v","L:"+l.id,`<article class="lesson rvv" lang="pt-BR">${rvV}</article>`):""}
    ${rv?rvBarHTML(l):topicLinksHTML(t)}
    <div class="lwrap">${annSurfaceHTML("L:"+l.id,"L:"+l.id,`<article class="lesson${rv?" review":""}" lang="pt-BR">${rv?rvWeights(l.discipline,rvSplit(l).body):lsnHtml(l)}</article>`)}<nav class="ltoc" id="ltoc" hidden></nav></div>
@@ -3014,7 +3025,7 @@ function lreadBar(){ try{ topLsnSync(); }catch(_){} try{ vfsRow(); }catch(_){} t
   lreadBarX(b); const vt=b.classList.contains("vt"), host=document.getElementById("annHost"), mine=vt&&String(S.annId||"")===o;
   if(host&&b.contains(host)) document.body.appendChild(host);
   const fsB=rd&&(!WIDE_L.matches||tocOff||!hasToc)?'<button type="button" class="btn small" data-act="lfs" data-d="1" aria-label="'+T2("Aumentar letra","Larger text")+'">A+</button><span class="lfs-v">'+lfsV()+'%</span><button type="button" class="btn small" data-act="lfs" data-d="-1" aria-label="'+T2("Diminuir letra","Smaller text")+'">A−</button>':"";
-  b.innerHTML=tocB+fsB+'<button type="button" class="btn small" data-act="lfind" aria-label="'+T2("Buscar na lição","Find in lesson")+'">🔍</button>'+(on&&(!vt||annIsAuto(o))?"":'<button type="button" class="btn small'+(on?" primary":"")+'" data-act="annToggle" data-q="'+esc(o)+'" aria-pressed="'+on+'" aria-label="'+T2("Anotar","Annotate")+'">✍<span class="lb-l"> '+T2("Anotar","Annotate")+'</span></button>')+(mine?'<span class="lrann" id="lrAnn"></span>':'')+(rd?'<button type="button" class="btn small" data-act="lread" aria-label="'+T2("Sair do modo leitura","Exit reading mode")+'">✕<span class="lb-l"> '+T2("Sair da leitura","Exit reading")+'</span></button>':'<button type="button" class="btn small" data-act="lread">📖<span class="lb-l"> '+T2("Modo leitura","Reading mode")+'</span></button>');
+  b.innerHTML=tocB+fsB+'<button type="button" class="btn small" data-act="lfind" aria-label="'+T2("Buscar na lição","Find in lesson")+'">🔍</button>'+sgBtn("")+(on&&(!vt||annIsAuto(o))?"":'<button type="button" class="btn small'+(on?" primary":"")+'" data-act="annToggle" data-q="'+esc(o)+'" aria-pressed="'+on+'" aria-label="'+T2("Anotar","Annotate")+'">✍<span class="lb-l"> '+T2("Anotar","Annotate")+'</span></button>')+(mine?'<span class="lrann" id="lrAnn"></span>':'')+(rd?'<button type="button" class="btn small" data-act="lread" aria-label="'+T2("Sair do modo leitura","Exit reading mode")+'">✕<span class="lb-l"> '+T2("Sair da leitura","Exit reading")+'</span></button>':'<button type="button" class="btn small" data-act="lread">📖<span class="lb-l"> '+T2("Modo leitura","Reading mode")+'</span></button>');
   lrAnnSync(); }
 // modo leitura com a coluna de botões: as canetas abrem dentro dela, logo abaixo do ✍ (27/11, pedido do Léo)
 function lrAnnSync(){ const slot=document.getElementById("lrAnn"), host=document.getElementById("annHost"); document.body.classList.toggle("lr-pen",!!slot); if(!host) return;
@@ -3030,7 +3041,7 @@ function topLsnSync(){ const el=document.getElementById("topLsn"), er=document.g
   if(el.dataset.k!==k||el.hidden){ el.dataset.k=k; el.hidden=false; er.hidden=false;
     if(host&&el.contains(host)) document.body.appendChild(host);
     el.innerHTML=`<button type="button" class="btn small ${op?"primary":"ghost"}" data-act="annToggle" data-q="${esc(o)}" aria-pressed="${op}" title="${op?T2("Fechar a caneta","Close pen"):T2("Anotar com a caneta","Annotate with the pen")}" aria-label="${T2("Anotar","Annotate")}">✍</button><span class="tlann" id="topLsnAnn"></span>`;
-    er.innerHTML=`<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button><button type="button" class="btn small ghost" data-act="lread" title="${T2("Modo leitura","Reading mode")}">📖<span class="tl-lbl"> ${T2("Modo leitura","Reading mode")}</span></button>${l.mm?`<button type="button" class="btn small ghost" data-act="mmOpen" data-id="${esc(l.id)}" title="${T2("Mapa mental do tema","Topic mind map")}" aria-label="${T2("Mapa mental","Mind map")}">🧠</button>`:""}`;
+    er.innerHTML=`<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${sgBtn()}<button type="button" class="btn small ghost" data-act="lread" title="${T2("Modo leitura","Reading mode")}">📖<span class="tl-lbl"> ${T2("Modo leitura","Reading mode")}</span></button>${l.mm?`<button type="button" class="btn small ghost" data-act="mmOpen" data-id="${esc(l.id)}" title="${T2("Mapa mental do tema","Topic mind map")}" aria-label="${T2("Mapa mental","Mind map")}">🧠</button>`:""}`;
   }
   if(!host) return; const want=String(S.annId||"")===o&&!!host.firstElementChild, inl=document.getElementById("topLsnAnn"), wide=innerWidth>=760;
   if(!want){ home(); if(row) row.hidden=true; document.body.classList.remove("toplsn-pen"); return; }
@@ -3042,7 +3053,7 @@ function lreadSet(on){ const sf=document.querySelector("#view .lwrap [data-ann-s
   S.lread=on; try{ localStorage.setItem("gab.lread",on?"1":"0"); }catch(_){}
   document.body.classList.toggle("focus", !!inSession() && set().focus!==false || lreadOn()); document.body.classList.toggle("lread", lreadOn()); lreadBar();
   if(ref){ const sc=annScroller(ref); sc.scrollTop+=ref.getBoundingClientRect().top-top; }
-  annInit($("#view")); lfSync(); }
+  annInit($("#view")); lfSync(); sgSync(); }
 try{ S.lread=localStorage.getItem("gab.lread")==="1"; }catch(_){}
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&lreadOn()&&!$("#layer").innerHTML&&!document.body.classList.contains("mp-on")){ e.preventDefault(); e.stopImmediatePropagation(); lreadSet(false); } },true);
 const WIDE_L=matchMedia("(min-width:1150px)"); WIDE_L.addEventListener?.("change",()=>{ try{ lreadBar(); }catch(_){} });
@@ -3649,9 +3660,9 @@ function inQSession(){ const s=S.session; return !!(s&&!s.done&&(S.view==="study
 function lessonSheet(id){ const l=S.lessons.get(id); if(!l) return;
   openSheet(`<div class="lsh-top"><button type="button" class="btn small primary" data-act="closeSheet">← ${T2("Voltar à questão","Back to question")}</button><button type="button" class="btn small ghost" data-act="lesson" data-id="${esc(l.id)}" data-full="1">${T2("Abrir página","Open page")}</button>${mmBtn(l,true)}</div>
     <div class="lsh-h"><div class="eyebrow">${esc(nm(discById(l.discipline)))} · ${T2("Lição","Lesson")}${l.minutes?` · ~${l.minutes} min`:""}</div><h2 style="margin:2px 0 0">${esc(l.title)}</h2></div>
-    <div class="row"><button class="btn small" data-act="lfind" title="${T2("Buscar um termo nesta lição (Ctrl+F)","Find a term in this lesson (Ctrl+F)")}">🔍 ${T2("Buscar","Find")}</button>${annBar("L:"+l.id,false)}</div>
+    <div class="row"><button class="btn small" data-act="lfind" title="${T2("Buscar um termo nesta lição (Ctrl+F)","Find a term in this lesson (Ctrl+F)")}">🔍 ${T2("Buscar","Find")}</button>${sgBtn("",1)}${annBar("L:"+l.id,false)}</div>
     <div class="lsh-b">${annSurfaceHTML("L:"+l.id,"L:"+l.id,`<article class="lesson" lang="pt-BR">${lsnHtml(l)}</article>`)}</div>`,
-    sh=>{ sh.scrollTop=0; requestAnimationFrame(()=>annInit(sh)); try{ lposScan(false); }catch(_){} }, "lsheet"); }
+    sh=>{ sh.scrollTop=0; requestAnimationFrame(()=>{ annInit(sh); sgSync(); }); try{ lposScan(false); }catch(_){} }, "lsheet"); }
 function bankPreview(id){
   const q=S.qs.get(id); if(!q) return;
   const it={id, perm:[...Array(content(q).c.opts.length).keys()], pick:q.correct};
@@ -4032,6 +4043,70 @@ addEventListener("keydown",e=>{ const b=document.getElementById("lfBar");
   if(e.key==="Escape"&&b){ e.preventDefault(); e.stopImmediatePropagation(); lfClose(); return; }
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==="f"||e.key==="F")){ const sh=$("#layer .lsh-b .lesson"), w=sh?"sheet":lfWhere(null); if(!w) return; const save=LF.where; LF.where=w; if(!lfTarget()){ LF.where=save; return; } e.preventDefault(); e.stopImmediatePropagation(); lfOpen(sh); } },true);
 addEventListener("resize",()=>lfPos()); window.visualViewport?.addEventListener("resize",()=>lfPos());
+/* ---------- SIGLAS DA LIÇÃO (🔤) — pedido do Léo, 01/12/2026 ----------
+   Lista todas as siglas que aparecem na lição aberta (inclusive na prosa recolhida) com o significado.
+   Significado: 1º o que a própria lição escreveu ("termo por extenso (SIGLA)", conferido pelas iniciais);
+   senão o dicionário siglas.js (pode ter sentido por disciplina: {"*":…, pmbe:…}).
+   Sigla tocável no texto: sublinhado pontilhado via CSS Custom Highlight API (não mexe no DOM, então
+   as anotações da S Pen continuam no lugar) + toque mostra um balão com o significado. */
+const SG={on:{bar:true,toc:false,tap:true}, cache:new WeakMap(), art:null};
+const SG_RE=/(?<![\p{L}\p{N}-])([A-Z][A-Z0-9]*[A-Z][A-Za-z0-9]*|[A-Z]{2,}[a-z]?)(?![\p{L}\p{N}])/gu;
+const SG_SKIP=new Set("II III IV VI VII VIII IX XI XII XIX XVIII XX UFPR USMLE EXCETO INCORRETA CORRETA AND NOT OR_ DIREITA ESQUERDA ACERTO ERRADA TODOS MUNDO AUMENTADO MELHOR BAIXA AUMENTARAM NORMAL NAO SIM VERDADEIRO FALSO".split(" "));
+const SG_STOP=new Set("de da do das dos e a o as os em no na nos nas por para com à ao aos às sem sob the of and in for to on with by an".split(" "));
+function sgArtOf(el){ const w=lfWhere(el), save=LF.where; LF.where=w; const a=lfTarget(); LF.where=save; return a; }
+function sgLesson(art){ const o=(art?.closest("[data-owner]")?.dataset.owner||art?.closest("[data-l]")?.dataset.l||"").replace(/^L:/,"").split("#")[0]; return S.lessons.get(o)||S.lessons.get(S.lessonId)||null; }
+function sgText(art){ return lfNodes(art).map(n=>n.data).join(" "); }
+// "doença pulmonar obstrutiva crônica (DPOC)": as iniciais das palavras de conteúdo antes do parêntese têm de formar a sigla
+function sgFromText(txt){ const out=new Map(), re=/((?:[\p{L}][\p{L}\p{N}'’-]*[ ,]+){1,9})\(([A-Z][A-Za-z0-9-]{1,9})\)/gu; let m;
+  while((m=re.exec(txt))){ const sg=m[2].replace(/-/g,""), letters=sg.replace(/[^A-Z]/g,""); if(out.has(sg)||letters.length<2) continue;
+    const ws=m[1].trim().replace(/,$/,"").split(/\s+/); const cw=[]; let def=null;
+    for(let i=ws.length-1;i>=0;i--){ const w=ws[i].replace(/[,;:]$/,""); if(SG_STOP.has(w.toLowerCase())){ continue; } cw.unshift(w);
+      if(cw.length>letters.length+1) break;
+      const ini=cw.map(x=>x[0].toUpperCase()).join(""); const same=(a,b)=>[...a].sort().join("")===[...b].sort().join("");
+      // aceita também iniciais de partes hifenizadas (beta-2 → B) e sigla com letra a mais de palavra composta
+      if(ini===letters||(cw.length===letters.length&&same(ini,letters))){ def=ws.slice(i).join(" ").replace(/[,;:]$/,""); break; } }
+    if(def) out.set(sg,def); }
+  return out; }
+function sgDict(sg,disc){ const D=window.SIGLAS||{}; let v=D[sg]; if(v==null&&/s$/.test(sg)) v=D[sg.slice(0,-1)]; if(v==null) return null; if(typeof v==="string") return v; return v[disc]||v["*"]||Object.values(v)[0]||null; }
+function sgCollect(art){ if(!art) return null; const txt=sgText(art), key=txt.length; const c=SG.cache.get(art); if(c&&c.key===key) return c;
+  const l=sgLesson(art), disc=l?.discipline||"", own=sgFromText(txt), cnt=new Map(); let m; SG_RE.lastIndex=0;
+  while((m=SG_RE.exec(txt))){ const t=m[1]; if(SG_SKIP.has(t)||/^P\d$/.test(t)) continue; cnt.set(t,(cnt.get(t)||0)+1); }
+  const items=[], none=[];
+  for(const [t,n] of cnt){ const d=sgDict(t,disc), o=own.get(t); const def=o||d; if(def) items.push({t,n,def,alt:o&&d&&!nz(d).includes(nz(o).trim())&&!nz(o).includes(nz(d.split(/[(:]/)[0]).trim())?d:null}); else if(n>=2||/\d/.test(t)===false) none.push(t); }
+  items.sort((a,b)=>a.t.localeCompare(b.t,"pt")); none.sort();
+  const map=new Map(items.map(x=>[x.t,x])); const r={key,items,none,map}; SG.cache.set(art,r); return r; }
+function sgOpen(el){ const art=sgArtOf(el)||$("#layer .lsh-b .lesson")||$("#view .lesson"); if(!art) return toast(T2("Abra uma lição","Open a lesson")); SG.art=art; const R=sgCollect(art);
+  let p=document.getElementById("sgPanel"); if(!p){ p=document.createElement("div"); p.id="sgPanel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label",T2("Siglas desta lição","Abbreviations in this lesson")); document.body.appendChild(p); }
+  const li=x=>`<li data-t="${esc(x.t)}"><b>${esc(x.t)}</b><span>${esc(x.def)}${x.alt?`<small class="sg-alt">${T2("No dicionário","Dictionary")}: ${esc(x.alt)}</small>`:""}</span><button type="button" class="btn small ghost" data-act="sgFind" data-t="${esc(x.t)}" title="${T2("Achar na lição","Find in lesson")}" aria-label="${T2("Achar","Find")} ${esc(x.t)}">🔍</button></li>`;
+  p.innerHTML=`<div class="sg-h"><b>🔤 ${T2("Siglas desta lição","Abbreviations")}</b><span class="mono sg-n">${R.items.length}</span><button type="button" class="btn small ghost" data-act="sgClose" aria-label="${T2("Fechar","Close")}">✕</button></div>
+    <input type="search" class="sg-f" placeholder="${T2("Filtrar (sigla ou palavra)","Filter")}" aria-label="${T2("Filtrar siglas","Filter")}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <ul class="sg-l">${R.items.map(li).join("")||`<li class="sg-e">${T2("Nenhuma sigla nesta lição.","No abbreviations here.")}</li>`}</ul>${R.none.length?`<p class="sg-none">${T2("Sem significado cadastrado","No definition yet")}: ${R.none.map(esc).join(", ")}</p>`:""}`;
+  const f=p.querySelector(".sg-f"); f.addEventListener("input",()=>{ const q=nz(f.value); p.querySelectorAll(".sg-l li[data-t]").forEach(x=>x.hidden=!!q&&!nz(x.textContent).includes(q)); });
+  p.hidden=false; sgPos(); }
+function sgPos(){ const p=document.getElementById("sgPanel"); if(!p||p.hidden) return; const hb=Math.round(document.querySelector("header.top")?.getBoundingClientRect().bottom||0); p.style.top=Math.max(8,hb+8)+"px"; }
+function sgClose(){ document.getElementById("sgPanel")?.remove(); SG.art=null; }
+function sgFind(t,btn){ const art=SG.art; sgClose(); if(!art) return; const el=art; lfOpen(el); const b=document.getElementById("lfBar"); if(!b) return; const inp=b.querySelector("input"); inp.value=t; LF.q=t; lfApply(true); }
+// balão ao tocar numa sigla do texto
+function sgWordAt(x,y){ let node,off; if(document.caretPositionFromPoint){ const c=document.caretPositionFromPoint(x,y); if(!c) return null; node=c.offsetNode; off=c.offset; } else if(document.caretRangeFromPoint){ const r=document.caretRangeFromPoint(x,y); if(!r) return null; node=r.startContainer; off=r.startOffset; } else return null;
+  if(!node||node.nodeType!==3) return null; const s=node.data; let a=off,b=off; while(a>0&&/[A-Za-z0-9]/.test(s[a-1])) a--; while(b<s.length&&/[A-Za-z0-9]/.test(s[b])) b++; if(b<=a) return null;
+  const rg=document.createRange(); rg.setStart(node,a); rg.setEnd(node,b); const rc=rg.getBoundingClientRect(); if(x<rc.left-2||x>rc.right+2||y<rc.top-2||y>rc.bottom+2) return null; return {w:s.slice(a,b),rc}; }
+function sgTipClose(){ document.getElementById("sgTip")?.remove(); }
+document.addEventListener("click",e=>{ if(document.getElementById("sgTip")){ sgTipClose(); if(e.target.closest?.("#sgTip")) return; }
+  if(!SG.on.tap||e.defaultPrevented) return; const art=e.target.closest?.(".lesson"); if(!art||e.target.closest("a,button,input,summary,.lq,svg,.ann-cv,canvas")) return;
+  if(String(getSelection?.()||"").trim()) return; const hit=sgWordAt(e.clientX,e.clientY); if(!hit) return; const R=sgCollect(art), it=R&&R.map.get(hit.w); if(!it) return;
+  const tip=document.createElement("div"); tip.id="sgTip"; tip.setAttribute("role","tooltip"); tip.innerHTML=`<b>${esc(it.t)}</b> ${esc(it.def)}`; document.body.appendChild(tip);
+  const vw=document.documentElement.clientWidth, w=Math.min(320,vw-16); tip.style.width=w+"px"; const left=Math.min(Math.max(8,hit.rc.left+hit.rc.width/2-w/2),vw-w-8);
+  const h=tip.offsetHeight, top=hit.rc.top-h-8>8?hit.rc.top-h-8:hit.rc.bottom+8; tip.style.left=Math.round(left)+"px"; tip.style.top=Math.round(top)+"px"; });
+addEventListener("scroll",sgTipClose,{capture:true,passive:true}); addEventListener("resize",()=>{ sgTipClose(); sgPos(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&(document.getElementById("sgPanel")||document.getElementById("sgTip"))){ e.preventDefault(); e.stopImmediatePropagation(); sgTipClose(); sgClose(); } },true);
+// sublinhado pontilhado nas siglas que têm significado (sem tocar no DOM)
+function sgMark(){ if(!SG.on.tap||!window.CSS?.highlights||typeof Highlight==="undefined") return; const hl=new Highlight();
+  document.querySelectorAll("#view .lesson, #layer .lesson").forEach(art=>{ const R=sgCollect(art); if(!R||!R.items.length) return;
+    for(const n of lfNodes(art)){ const s=n.data; SG_RE.lastIndex=0; let m; while((m=SG_RE.exec(s))){ if(!R.map.has(m[1])) continue; const st=m.index+(m[0].length-m[1].length); const rg=new Range(); rg.setStart(n,st); rg.setEnd(n,st+m[1].length); hl.add(rg); } } });
+  CSS.highlights.set("sigla",hl); }
+let sgT=0; function sgSync(){ clearTimeout(sgT); sgT=setTimeout(()=>{ try{ sgMark(); }catch(_){} const p=document.getElementById("sgPanel"); if(p&&SG.art&&!SG.art.isConnected) sgClose(); },120); }
+function sgBtn(cls,lbl){ return SG.on.bar?`<button type="button" class="btn small ${cls||"ghost"}" data-act="sigl" title="${T2("Siglas desta lição e o significado de cada uma","Abbreviations in this lesson")}" aria-label="${T2("Siglas da lição","Abbreviations")}">🔤${lbl?" "+T2("Siglas","Abbrev."):""}</button>`:""; }
+function sgRow(){ return SG.on.toc?`<div class="sgrow"><button type="button" class="btn small ghost" data-act="sigl">🔤 ${T2("Siglas desta lição","Abbreviations")}</button></div>`:""; }
 /* ---------- PLANO (grade de estudos até as provas) ---------- */
 // Tudo calculado na hora a partir do catálogo (datas das provas), das questões (★) e do progresso; só as preferências ficam em settings.plan.
 const PLAN_COV=.85; // tema "coberto" quando 85% das questões foram vistas
@@ -4241,7 +4316,7 @@ document.addEventListener("click", async e=>{
   if(act==="mmInk"){ MM.ink=!MM.ink; MM.clr=false; mmTools(); return; } if(act==="mmTool"){ MM.tool=a.dataset.t; if(a.dataset.c) MM.col=a.dataset.c; MM.clr=false; mmTools(); return; }
   if(act==="mmUndo"){ const prev=MM.undo.pop(); if(prev){ annSet(mmKey(),prev,false); mmInkPaint(); } MM.clr=false; mmTools(); return; }
   if(act==="mmClear"){ if(!MM.clr){ MM.clr=true; mmTools(); return; } MM.clr=false; mmSave([]); mmInkPaint(); return; }
-  if(act==="lfind"){ lfOpen(a); return; } if(act==="lfNext"){ lfGo(LF.i+1); return; } if(act==="lfPrev"){ lfGo(LF.i-1); return; } if(act==="lfClose"){ lfClose(); return; }
+  if(act==="lfind"){ lfOpen(a); return; } if(act==="sigl"){ document.getElementById("sgPanel")?sgClose():sgOpen(a); return; } if(act==="sgClose"){ sgClose(); return; } if(act==="sgFind"){ sgFind(a.dataset.t,a); return; } if(act==="lfNext"){ lfGo(LF.i+1); return; } if(act==="lfPrev"){ lfGo(LF.i-1); return; } if(act==="lfClose"){ lfClose(); return; }
   if(act==="toggleFocus"){ set().focus = set().focus===false; saveProg(); render(); return openSettings(); }
   if(act==="fs"){ try{ if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({navigationUI:"hide"}); }catch(err){ toast(set().lang==="en"?"Full screen is not available here":"Tela cheia não disponível aqui"); } setTimeout(render,150); return; }
   if(act==="signOut") return signOut();

@@ -1178,6 +1178,24 @@ mark.qhl{background:color-mix(in srgb,var(--qd,var(--accent)) 15%,transparent);c
 .qseg i.cur.ok{background:var(--ok-bar)}.qseg i.cur.bad{background:var(--bad-bar)}
 @media(max-width:599px){.qtop-nav .qseg{order:9;flex:1 0 100%;min-width:0}}
 @media(prefers-reduced-motion:reduce){:is(.qgrid,.sqgrid) .opt{animation:none!important}}
+/* topo enxuto da questão (opção 3, 01/12/2026) */
+:is(.qgrid,.sqgrid) .tags.qmeta{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.qmeta .qm-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;flex:1 1 auto;font:500 13.5px/1.4 var(--f-ui,system-ui);color:var(--muted)}
+.qmeta .qm-t>.tag{all:unset;font:inherit;color:inherit;white-space:normal}
+.qmeta .qm-t>.tag+.tag:before{content:"·";margin:0 7px;color:var(--subtle)}
+.qmeta .qm-t>.tag.pri{color:#D97706;letter-spacing:1px}.qmeta .qm-t>.tag.pri.p1{color:var(--subtle)}
+.qmeta .qm-t>.qm-k{color:var(--ink);font-weight:700;font-size:15px}
+.sq.ok .qmeta .qm-k{color:var(--ok)}.sq.bad .qmeta .qm-k{color:var(--bad)}
+.qmeta .qm-t>.tag.exc,.qmeta .qm-t>.tag.old{color:var(--bad);font-weight:600}
+.qmeta .qm-t>.tag.usmle{color:var(--usmle,#4F46E5);font-weight:600}
+.qmeta .qm-a{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
+.qmeta .qm-a .ann-toolbar{display:contents}
+.qmeta .qm-a :is(.qm-b,.btn.small){min-height:34px;min-width:38px;padding:4px 9px;border-radius:10px;font-size:15px;line-height:1;background:none;box-shadow:inset 0 0 0 1px var(--line);border:0;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;filter:none;opacity:1}
+.qmeta .qm-a .btn.small.primary,.qmeta .qm-a .qm-b[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.qmeta .qm-a .sqflag[aria-pressed="true"]{background:var(--bad-soft);box-shadow:inset 0 0 0 1.5px var(--bad-bar);color:var(--bad)}
+.qmeta .qm-a .sqflag span:empty{display:none}.qmeta .qm-a .sqflag span{font:600 12px var(--f-ui,system-ui)}
+.qmeta .qm-a .qlang{box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;overflow:hidden}
+.qsubj{font:500 13.5px/1.45 var(--f-ui,system-ui);color:var(--ink-2);margin-top:2px}.qsubj b{color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -1519,7 +1537,7 @@ function annBar(owner,mark){
   annAuto(owner); const auto=annIsAuto(owner);
   const active=S.annId===owner, o=esc(owner), tool=active&&S.annTool||annToolOf(owner), count=annCount(owner);
   let h='<div class="ann-toolbar" data-ann-bar="'+o+'" data-mark="'+(mark?1:0)+'">';
-  if(mark){ const m=isMarked(owner); h+='<button type="button" class="btn small '+(m?"primary":"")+'" data-act="markToggle" data-q="'+o+'" aria-pressed="'+m+'" title="'+(m?tr("unmarkQuestion"):tr("markQuestion"))+'">'+(m?"🔖 "+T2("Marcada","Marked"):"☆ "+T2("Marcar","Mark"))+'</button>'; }
+  if(mark){ const m=isMarked(owner); h+='<button type="button" class="btn small '+(m?"primary":"")+'" data-act="markToggle" data-q="'+o+'" aria-pressed="'+m+'" title="'+(m?tr("unmarkQuestion"):tr("markQuestion"))+'" aria-label="'+(m?tr("unmarkQuestion"):tr("markQuestion"))+'">'+(m?"🔖":"☆")+'</button>'; }
   const op=annOpen(owner); if(!auto) h+='<button type="button" class="btn small ann-tg '+(op?"primary":"")+'" data-act="annToggle" data-q="'+o+'" aria-pressed="'+op+'" title="'+(op?T2("Fechar anotação","Close annotation"):tr("annotate"))+'" aria-label="'+(op?T2("Fechar anotação","Close annotation"):tr("annotate"))+'">✍</button>';
   if(active){
     const tb=(t,ic,l)=>'<button type="button" class="btn small '+(tool===t?"primary":"")+'" data-act="annTool" data-v="'+t+'" aria-pressed="'+(tool===t)+'" title="'+l+'">'+ic+' <span class="ann-lbl">'+l+'</span></button>';
@@ -2288,7 +2306,7 @@ function lfsHTML(){ return `<details class="qfsd"><summary class="btn small" tit
 function lfsRow(){ return `<div class="lfsrow"><span class="lfs-l">${T2("Letra","Text size")}</span><button type="button" class="btn small ghost" data-act="lfs" data-d="-1" aria-label="${T2("Diminuir letra","Smaller text")}">A−</button><span class="qfs-v lfs-v">${lfsV()}%</span><button type="button" class="btn small ghost" data-act="lfs" data-d="1" aria-label="${T2("Aumentar letra","Larger text")}">A+</button></div>`; }
 function sqHead(s){ return `<div class="sqtop"><div class="sqbar"><button class="btn small ghost fsbtn" data-act="exit" aria-label="${tr("exitSession")}" title="${tr("exitSession")}">✕</button>${sqExNav(s,-1)}<b class="sqex">${esc(s.exam||"")}</b>${sqExNav(s,1)}<span class="sqcur" id="sqcur">${tr("q")} ${s.i+1}/${s.items.length}</span><span class="sqsc" id="sqsc">${sqScore(s)}</span>${s.mode==="sim"?`<span class="timer" id="timer">${fmtTime((now()-s.t0)/1000)}</span>`:""}${qfsHTML()}<span class="sqann">${annBar(sqAnnKey(s),false)}</span><button class="btn small primary" data-act="finish">${tr("finish")}</button></div><div class="sqstrip" id="sqstrip" role="navigation" aria-label="${T2("Questões","Questions")}">${sqStrip(s)}</div></div>`; }
 function sqItem(s,i){ const it=s.items[i], q=S.qs.get(it.id); if(!q) return ""; const reveal=s.mode==="study"&&it.pick!==null;
-  return `<section class="sq${reveal?(it.pick===q.correct?" ok":" bad"):""}" id="sq-${i}" data-i="${i}"><div class="sqh"><span class="sqk">${tr("q")} ${i+1}</span><span class="sqt">${esc(topicName(q.discipline,q.topic)||"")}</span>${q.exam?`<button type="button" class="sqflag" data-act="sqFlag" data-i="${i}" aria-pressed="${exrFlagged(q.id)}" title="${T2("Marcar dúvida (acertei no chute): entra no Refazer e na Rodada final","Flag as unsure: goes into Redo and Final round")}">🚩<span>${exrFlagged(q.id)?T2("Dúvida","Unsure"):T2("Marcar dúvida","Flag")}</span></button>`:""}</div>${questionHTML(q,it,reveal,s.mode==="sim",true)}</section>`; }
+  return `<section class="sq${reveal?(it.pick===q.correct?" ok":" bad"):""}" id="sq-${i}" data-i="${i}">${questionHTML(q,it,reveal,s.mode==="sim",true,{k:`${tr("q")} ${i+1}`,flag:q.exam?`<button type="button" class="sqflag qm-b" data-act="sqFlag" data-i="${i}" aria-pressed="${exrFlagged(q.id)}" title="${T2("Marcar dúvida (acertei no chute): entra no Refazer e na Rodada final","Flag as unsure: goes into Redo and Final round")}">🚩<span>${exrFlagged(q.id)?T2("Dúvida","Unsure"):""}</span></button>`:""})}</section>`; }
 function sqScroller(){ return $("#view .sqwrap>.qcol"); } // null = a própria página rola
 function sqTopOf(sc){ return sc?sc.getBoundingClientRect().top:0; }
 function sqHeadB(sc){ const h=$("#view .sqtop"); return h?h.getBoundingClientRect().bottom-sqTopOf(sc):0; }
@@ -2388,17 +2406,22 @@ function lpFit(){ const g=$("#view .qgrid.l3"); if(!g) return; if(!LP_Q.matches)
   g.style.setProperty("--qh",Math.max(320,Math.round((window.visualViewport?.height||innerHeight)-top-nh))+"px"); if(window.scrollY) window.scrollTo(0,0); }
 window.addEventListener("resize",()=>{ if($("#view .qgrid.l3")) lpFit(); annLpPos(); });
 function lpPaneHTML(lsn){ return `<aside class="qlesson" data-k="${esc(lsn.id+"|"+(S.lpRead?1:0)+(S.lpFull?1:0)+(annOpen("L:"+lsn.id)?1:0)+"|"+(lsn.updated||"")+"|"+(lsn.html||"").length)}" aria-label="${T2("Lição do tema","Topic lesson")}"><div class="qdrag" role="separator" aria-orientation="vertical" title="${T2("Arraste para ajustar · duplo clique restaura","Drag to resize · double-click to reset")}"></div><div class="qlh"><b>📖 ${esc(lsn.title)}</b><span class="row">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button>${mmBtn(lsn,true)}<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${sgBtn()}${annBar("L:"+lsn.id,false)}<button type="button" class="btn small ghost" data-act="lpRead" title="${T2("Esconde o cabeçalho da lição; a questão continua à esquerda (Esc sai)","Hides the lesson header; the question stays on the left (Esc exits)")}">${S.lpRead?"✕ "+T2("Sair da leitura","Exit reading"):"📖 "+T2("Ler","Read")}</button><button type="button" class="btn small ghost" data-act="lpane" aria-label="${T2("Ocultar painel","Hide panel")}" title="${T2("Ocultar painel","Hide panel")}">✕</button></span></div><div class="qlbody" data-l="${esc(lsn.id)}">${annSurfaceHTML("L:"+lsn.id,"L:"+lsn.id,`<article class="lesson" lang="pt-BR">${lsnHtml(lsn)}</article>`)}</div>${S.lpRead?`<div class="lprBar" role="toolbar">${S.lpFull&&WIDE_L.matches?"":`<button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Abrir tópicos","Open contents")}" title="${T2("Abrir tópicos","Open contents")}">☰</button>`}<button type="button" class="btn small ghost lptocb" data-act="tocTog" title="${T2("Mostrar tópicos","Show contents")}">☰ ${T2("Tópicos","Contents")}</button><button type="button" class="btn small ghost" data-act="lfind" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button>${sgBtn()}${S.annId==="L:"+lsn.id?"":`<button type="button" class="btn small ghost" data-act="annToggle" data-q="${esc("L:"+lsn.id)}" title="${T2("Anotar","Annotate")}">✍</button>`}<button type="button" class="btn small ghost" data-act="lpRead" aria-label="${T2("Sair do modo leitura","Exit reading mode")}" title="${T2("Sair do modo leitura","Exit reading mode")}">✕</button></div>`:""}${lpTopicNav(lsn)}</aside>`; }
-function questionHTML(q, it, reveal, simMode, sc){ // sc = prova em página única (rolagem)
+// "P2 22.1 · Q13 · 21.2 · Q13" → "P2 22.1, 21.2" (rótulo completo fica no title)
+function examShort(ex){ const parts=String(ex||"").split("·").map(x=>x.trim()), yrs=parts.map(x=>(x.match(/\b\d\d\.\d\b/)||[])[0]).filter(Boolean); if(!yrs.length) return ex; const P=(String(ex).match(/^(P\d|Final|Exame|Prova)\b/i)||[""])[0]; return (P?P+" ":"")+[...new Set(yrs)].join(", "); }
+function questionHTML(q, it, reveal, simMode, sc, head){ // sc = prova em página única (rolagem); head = {k:"Questão N", flag:html} na prova
   const lsnRow=!simMode&&lessonOf(q.discipline,q.topic); // botão "Lição do tema" junto da explicação, sem precisar subir até as etiquetas
   const {c, lang, fallback} = content(q); if(!c) return "";
   const perm = it?.perm || c.opts.map((_,i)=>i);
   const pick = it?.pick ?? null;
+  // topo enxuto (01/12/2026, Léo escolheu a opção 3): uma linha de texto discreto (★, provas, avisos) + ícones à direita;
+  // o assunto (etiquetas do tema/competência) só aparece depois de responder, porque antes entrega a resposta
   const tags = [];
-  tags.push(`<span class="tag std ${q.standard==="usmle"?"usmle":""}">${q.standard.toUpperCase()}${q.step?" · "+esc(q.step):""}</span>`);
+  if(head) tags.push(`<span class="tag qm-k">${esc(head.k)}</span>`);
+  if(q.standard!=="ufpr") tags.push(`<span class="tag std ${q.standard==="usmle"?"usmle":""}">${q.step?esc(q.step):q.standard==="banco"?"Banco":q.standard.toUpperCase()}</span>`);
   tags.push(priTag(q));
-  if(q.exam) tags.push(`<span class="tag real">${esc(q.exam)}</span>`);
+  if(q.exam) tags.push(`<span class="tag real" title="${esc(q.exam)}">${esc(examShort(q.exam))}</span>`);
   if(q.origin==="generated") tags.push(`<span class="tag gen">IA${q.reviewed?"":" · "+tr("notReviewed")}</span>`);
-  tagsOf(q).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
+  const subj=[...(sc?[topicName(q.discipline,q.topic)].filter(Boolean):[]),...tagsOf(q)];
   if(betQueued(q.id)) tags.push(`<span class="tag bet" title="${T2("Na fila para o Claude reescrever a justificativa","Queued for Claude to rewrite the explanation")}">✨ ${T2("Na fila","Queued")}</span>`);
   if(openReports(q).length) tags.push(`<span class="tag old" title="${T2("Você contestou esta questão","You reported this question")}">⚑ ${T2("Contestada","Reported")}</span>`);
   if(c.outdated) tags.push(`<span class="tag old">${set().lang==="en"?"Outdated":"Defasada"}</span>`);
@@ -2428,6 +2451,7 @@ function questionHTML(q, it, reveal, simMode, sc){ // sc = prova em página úni
   const scMore = scRest&&!scIn ? `<details class="sqrest"${pick!==q.correct?" open":""}><summary class="btn small ghost"><span class="sqr-o">▾ ${T2("Recolher","Collapse")}</span><span class="sqr-c">▸ ${T2("Ver a justificativa completa","See full explanation")}${otherOptions.length?` · ${otherOptions.length} ${T2(otherOptions.length===1?"alternativa":"alternativas","options")}`:""}${c.peg?` + ${T2("pegadinha","trap")}`:""}</span></summary>${scRest}</details>` : "";
   const after = reveal ? `
     <div class="result qres ${pick===q.correct?"ok":"bad"}"><span class="qres-i" aria-hidden="true">${pick===q.correct?"✓":"✕"}</span><span>${(()=>{ const LC=L[perm.indexOf(q.correct)], ct=plain(c.opts[q.correct].t), cut=ct.length>90?ct.slice(0,88).replace(/\s+\S*$/,"")+"…":ct; return pick===q.correct?`<b>${tr("right")}.</b> ${esc(LC)} · ${esc(cut)}`:pick===null?`<b>${T2("Resposta","Answer")} ${esc(LC)}:</b> ${esc(cut)}`:`<b>${T2("Você marcou","You chose")} ${esc(L[perm.indexOf(pick)])}</b>, ${T2("a resposta é","the answer is")} <b>${esc(LC)}</b>: ${esc(cut)}`; })()}</span></div>
+    ${subj.length?`<div class="qsubj"><b>${T2("Assunto","Topic")}:</b> ${subj.map(esc).join(" · ")}</div>`:""}
     ${tutorNoteHTML(q.id)}
     ${sc?"":cxQHTML(q.id)}
     ${feedback}
@@ -2441,9 +2465,9 @@ function questionHTML(q, it, reveal, simMode, sc){ // sc = prova em página úni
   const lsn=!simMode&&lessonOf(q.discipline,q.topic);
   const lp=!sc&&!!lsn&&LP_Q.matches&&lpOn();
   const pane=lp?lpPaneHTML(lsn):"";
-  const lpTag=lsn&&LP_Q.matches&&!lpOn()?`<button type="button" class="tag" data-act="lpane" style="cursor:pointer">◧ ${T2("Lição ao lado","Lesson panel")}</button>`:"";
+  const lpTag=lsn&&LP_Q.matches&&!lpOn()?`<button type="button" class="qm-b" data-act="lpane" title="${T2("Lição ao lado","Lesson panel")}" aria-label="${T2("Lição ao lado","Lesson panel")}">◧</button>`:"";
   const qd=discColor(allDiscs().find(x=>x.id===q.discipline));
-  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags">${qlb}${tags.join("")}${lpTag}${lsn?`<button type="button" class="tag" data-act="lesson" data-id="${esc(lsn.id)}" style="cursor:pointer;background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 1px #99F6E4 inset">📖 ${T2("Lição","Lesson")}</button>`:""}${sc?"":annotationControls(q)}</div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(c.stem))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,`<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`,"r")}${pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
+  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags qmeta"><span class="qm-t">${tags.join("")}</span><span class="qm-a">${head?.flag||""}${lsn?`<button type="button" class="qm-b" data-act="lesson" data-id="${esc(lsn.id)}" title="${T2("Lição do tema","Topic lesson")}" aria-label="${T2("Lição do tema","Topic lesson")}">📖</button>`:""}${lpTag}${sc?"":annotationControls(q)}${qlb}</span></div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(c.stem))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,`<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`,"r")}${pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
 }
 /* ---------- PERGUNTAR AO CLAUDE (monta o prompt no navegador; nada é enviado a servidor do app) ---------- */
 function askPrompt(id){
@@ -4417,7 +4441,7 @@ document.addEventListener("click", async e=>{
   if(act==="repSend"){ const r=S.rep; const ta=$("#repTxt"); r.text=(ta?ta.value:r.text||"").trim(); if(r.kind==="key"&&r.alt==null&&!r.text) return toast(T2("Escolha a alternativa correta ou escreva uma observação","Pick the correct option or add a note"));
     S.prog.reports=(S.prog.reports||[]).concat([{id:"r"+now().toString(36), qid:r.qid, ts:now(), kind:r.kind, alt:r.alt, text:r.text||"", status:"aberta"}]); saveProg(); flushProg&&flushProg(); closeSheet(); toast(T2("Contestação enviada","Report sent")); return render(); }
   if(act==="sqGo") return sqGo(Number(a.dataset.i));
-  if(act==="sqFlag"){ const s=S.session, i=Number(a.dataset.i), it=s?.items?.[i]; if(!it) return; const on=exrFlag(it.id); a.setAttribute("aria-pressed",String(!!on)); a.querySelector("span").textContent=on?T2("Dúvida","Unsure"):T2("Marcar dúvida","Flag"); const st=$("#sqstrip"); if(st){ const x=st.scrollLeft; st.innerHTML=sqStrip(s); st.scrollLeft=x; } return; }
+  if(act==="sqFlag"){ const s=S.session, i=Number(a.dataset.i), it=s?.items?.[i]; if(!it) return; const on=exrFlag(it.id); a.setAttribute("aria-pressed",String(!!on)); a.querySelector("span").textContent=on?T2("Dúvida","Unsure"):""; const st=$("#sqstrip"); if(st){ const x=st.scrollLeft; st.innerHTML=sqStrip(s); st.scrollLeft=x; } return; }
   if(act==="exRedo"){ const ex=a.dataset.ex; return startRedo(exrRedo(ex),ex+" · "+T2("erradas e 🚩","missed & 🚩"),"ex"); }
   if(act==="lsnQs"){ const nx=a.nextElementSibling; if(nx&&nx.classList.contains("rk-x")){ nx.remove(); a.classList.remove("on"); return; }
     const d=document.createElement("div"); d.className="rk-x"; a.after(d); a.classList.add("on"); rkFill(a,d); return; }

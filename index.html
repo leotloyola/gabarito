@@ -860,7 +860,7 @@ html body #view .qgrid.l3.sqwrap>.qcol>:is(.ann-surface,.sqtop){align-self:stret
 .lbg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--surface-2,var(--pill));flex:none}
 .lbg>.btn,.lbg .ann-toolbar>.btn,.lbg>.qfsd>summary{background:transparent!important;box-shadow:none!important;border:0!important;min-height:32px;padding:4px 10px}
 .lbg .ann-toolbar{display:contents}.lbg .ann-toolbar>.ann-tg{background:var(--accent)!important;color:var(--accent-ink,#fff)!important}.lbg .ann-toolbar>.ann-tg[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent-soft) inset!important}
-.lbar .lbx{flex:none} #lbtns>.lbar{flex:1 0 100%}
+.lbar .lbx{flex:none} .lbg .ann-float{display:none!important} /* canetas abrem na barra flutuante (#annHost), nunca dentro da barra única */ #lbtns>.lbar{flex:1 0 100%}
 .qlh{flex-wrap:wrap!important;row-gap:6px}.qlh>.lbar{flex:1 0 100%}
 .toplsn-r{gap:6px} #topLsn{flex:none} #topLsn [data-act="annToggle"]{background:var(--accent)!important;color:var(--accent-ink,#fff)!important}
 @media (max-width:520px){body.toplsn-on header.top .brand{display:none}.toplsn-r{gap:2px}.toplsn-r .lbg{padding:0;gap:0}.toplsn-r .lbg>.btn,.toplsn-r .lbg>.qfsd>summary{padding:4px 5px}}

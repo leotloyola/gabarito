@@ -1556,12 +1556,17 @@ function annUpgrade(st,p,g,B){ try{ const an=annAnchor(st.tool,p,g); if(!an) ret
 // marca-texto que não cobriam palavra nenhuma ficam escondidos (hide).
 const ANN_MIG=2;
 function annMigrate(surface,g){ if(g.keyed) return; const key=surface.dataset.key, list=annotationStrokes(key);
-  const need=list.filter(st=>st.tool!=="eraser"&&(st.mig||0)<ANN_MIG&&st.pts&&st.bw&&st.b>=0&&st.b<g.bl.length); if(!need.length) return;
+  // 01/12/2026: traço já ancorado (v3) cujo texto mudou (ex.: sigla trocada por extenso) perde a âncora e caía no desenho por
+  // coordenadas, que desalinha quando a largura muda. Religa às palavras que ele cobre na largura em que foi feito (texto atual).
+  const stale=st=>st.v===3&&!st.hide&&(st.r||st.a)&&st.pts&&st.bw&&st.b>=0&&st.b<g.bl.length&&(st.fixT||0)<2&&(()=>{ try{ return annMapText(st,g)===null; }catch(_){ return false; } })();
+  const need=list.filter(st=>st.tool!=="eraser"&&st.pts&&st.bw&&st.b>=0&&st.b<g.bl.length&&((st.mig||0)<ANN_MIG||stale(st))); if(!need.length) return;
   const groups=new Map(); for(const st of need){ const k=st.b+"|"+st.bw; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(st); }
   const done=new Map();
   for(const sts of groups.values()){ const el=g.bl[sts[0].b].el, sv=[el.style.width,el.style.maxWidth,el.style.boxSizing,el.style.flex];
     try{ el.style.boxSizing="border-box"; el.style.maxWidth="none"; el.style.flex="none"; el.style.width=sts[0].bw+"px"; const g2=annGeo(surface), B=g2.bl[sts[0].b];
-      for(const st of sts){ const n={...st,mig:ANN_MIG,v:2}; delete n.hide; const sy=st.bh&&B.h?B.h/st.bh:1, p=st.pts.map(q=>[B.x+q[0],B.y+q[1]*(sy>.8&&sy<1.25?sy:1),q[2]]); annUpgrade(n,p,g2,B); done.set(st,n); } }
+      for(const st of sts){ const fix=st.v===3&&(st.mig||0)>=ANN_MIG, n={...st,mig:ANN_MIG,v:2}; delete n.hide; if(fix){ n.fixT=(st.fixT||0)+1; if(st.r) n.r0=st.r; if(st.a) n.a0=st.a; }
+        const sy=st.bh&&B.h?B.h/st.bh:1, p=st.pts.map(q=>[B.x+q[0],B.y+q[1]*(sy>.8&&sy<1.25?sy:1),q[2]]); const ok=annUpgrade(n,p,g2,B);
+        if(fix&&!ok){ done.set(st,{...st,fixT:n.fixT}); continue; } /* religar falhou: mantém o traço como estava (nada se perde) */ done.set(st,n); } }
     catch(_){} finally{ [el.style.width,el.style.maxWidth,el.style.boxSizing,el.style.flex]=sv; } }
   if(done.size){ S.prog.annotations[key]={ts:now(),strokes:list.map(st=>done.get(st)||st)}; saveProg(); } }
 // texto do bloco, para ajustar o grifo à palavra inteira

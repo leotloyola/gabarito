@@ -3051,7 +3051,7 @@ function lreadBar(){ try{ topLsnSync(); }catch(_){} try{ vfsRow(); }catch(_){} t
 function lrAnnSync(){ const slot=document.getElementById("lrAnn"), host=document.getElementById("annHost"); document.body.classList.toggle("lr-pen",!!slot); if(!host) return;
   if(slot){ if(host.parentElement!==slot) slot.appendChild(host); host.classList.remove("intop"); host.classList.add("inlr"); } else { host.classList.remove("inlr"); if(host.parentElement?.id==="lrAnn") document.body.appendChild(host); } }
 // página da lição: ✍ ao lado do nome do app com as canetas abertas logo ao lado dele (#annHost vai para #topLsnAnn); 🔍 📖 🧠 à direita, junto da lupa. Tela estreita (<760 px): canetas numa linha logo abaixo (#topAnn)
-function topLsnOn(){ return S.view==="lesson"&&!!S.lessonId&&!lreadOn()&&!!S.lessons.get(S.lessonId)&&!$("#layer")?.innerHTML; }
+function topLsnOn(){ return S.view==="lesson"&&!!S.lessonId&&!lreadOn()&&!!S.lbOff&&!!S.lessons.get(S.lessonId)&&!$("#layer")?.innerHTML; }
 function topLsnSync(){ const el=document.getElementById("topLsn"), er=document.getElementById("topLsnR"); if(!el||!er) return; const on=topLsnOn(), host=document.getElementById("annHost");
   const row=document.getElementById("topAnn"); document.body.classList.toggle("toplsn-on",on);
   const home=()=>{ if(!host) return; if(host.parentElement!==document.body&&!(host.parentElement?.id==="lrAnn"&&lreadOn())) document.body.appendChild(host); if(host.parentElement===document.body) host.classList.remove("intop","inlr"); };

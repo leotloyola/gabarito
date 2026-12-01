@@ -70,6 +70,17 @@ function fixture(){
         tocPopOpen(null); const title=document.querySelector("#tocPop .tpt b")?.textContent, prev=document.querySelector('#tocPop [data-act="tocPopL"]'); const pid=prev?.dataset.id; prev?.click(); const went=S.lessonId;
         S.lessons.delete("lesson:da:t3"); if(title!=="Índice"||!pid||went!==pid) throw new Error("navegação "+JSON.stringify({title,pid,went})); S.lessonId=null; go("home"); return {n,closed}; });
       if(r.n!==3||!r.closed) throw new Error(JSON.stringify(r)); });
+    await step("siglas da lição (🔤): painel e toque no texto", async()=>{ const r=await p.evaluate(async()=>{ const L=S.lessons.get("lesson:da:t1"), h0=L.html; window.SIGLAS=Object.assign({},window.SIGLAS,{PPD:"derivado proteico purificado",IC:{"*":"insuficiência cardíaca",da:"intervalo de confiança"}});
+        L.html='<h2>1. Teste</h2><p id="sgp">A doença pulmonar obstrutiva crônica (DPOC) piora. O PPD positivo e o IC largo. Sem sentido: ZZQ.</p><!-- completa --><p>Mais DPOC.</p>'; S.lessonId=L.id; go("lesson");
+        const b=document.querySelector('#view #lbtns [data-act="sigl"]'); if(!b) throw new Error("sem botão 🔤"); b.click(); const pn=document.getElementById("sgPanel"); const items=[...pn.querySelectorAll(".sg-l li[data-t]")].map(x=>x.dataset.t+"="+x.querySelector("span").firstChild.textContent);
+        const none=pn.querySelector(".sg-none")?.textContent||""; pn.querySelector('[data-act="sgClose"]').click(); const closed=!document.getElementById("sgPanel");
+        const tn=document.getElementById("sgp").firstChild, i=tn.data.indexOf("PPD"), rg=document.createRange(); rg.setStart(tn,i+1); rg.setEnd(tn,i+2); const rc=rg.getBoundingClientRect(); rc.top<0||rc.bottom>innerHeight?document.getElementById("sgp").scrollIntoView({block:"center"}):0;
+        const rc2=rg.getBoundingClientRect(); document.getElementById("sgp").dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rc2.left+1,clientY:rc2.top+rc2.height/2}));
+        const tip=document.getElementById("sgTip")?.textContent||""; document.body.click(); const tipGone=!document.getElementById("sgTip");
+        await new Promise(r=>setTimeout(r,200)); const hl=window.CSS?.highlights?.get("sigla")?.size??-1;
+        L.html=h0; S.lessonId=null; go("home"); return {items,none,closed,tip,tipGone,hl}; });
+      const want=["DPOC=doença pulmonar obstrutiva crônica","IC=intervalo de confiança","PPD=derivado proteico purificado"];
+      if(JSON.stringify(r.items)!==JSON.stringify(want)||!r.none.includes("ZZQ")||!r.closed||!r.tip.includes("derivado proteico")||!r.tipGone||r.hl<3) throw new Error(JSON.stringify(r)); });
     await step("mapa mental por cima da lição (🧠): zoom, mover e caneta", async()=>{ const r=await p.evaluate(()=>{ const L=S.lessons.get("lesson:da:t1"); L.mm='<figure class="svg mm" data-fig="mapa-t"><svg class="mm-w" viewBox="0 0 1000 600"><text x="10" y="20">radial</text></svg><svg class="mm-n" viewBox="0 0 400 900"><text x="10" y="20">lista</text></svg></figure>';
         S.lessonId="lesson:da:t1"; go("lesson"); const b=document.querySelector('#view #lbtns [data-act="mmOpen"]'); if(!b) throw new Error("sem botão 🧠"); b.click(); const o=document.getElementById("mmpop");
         const lay=o&&(o.classList.contains("fw")?"w":"n"); document.querySelector('#mmpop [data-act="mmLay"][data-v="'+(lay==="w"?"n":"w")+'"]').click(); const lay2=o.classList.contains("fw")?"w":"n";

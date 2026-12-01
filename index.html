@@ -1157,6 +1157,7 @@ body.ann-lp .ann-float .ann-sep{margin:2px 1px}
 :is(.qgrid,.sqgrid) .qcase{display:block;background:var(--surface);border-radius:16px;padding:12px 18px;box-shadow:inset 0 0 0 1px var(--line);border-left:5px solid var(--qd,var(--accent))}
 :is(.qgrid,.sqgrid) .qask{display:flex;gap:10px;align-items:baseline;font-weight:700;margin-top:14px;line-height:1.5}
 :is(.qgrid,.sqgrid) .qask:before{content:"?";flex:none;width:1.3em;height:1.3em;border-radius:50%;background:var(--qd,var(--accent));color:#fff;font:700 .75em/1.73em var(--f-ui,system-ui);text-align:center;transform:translateY(-.1em)}
+:is(.qgrid,.sqgrid) .stem.qcard>br{display:none}
 mark.qhl{background:color-mix(in srgb,var(--qd,var(--accent)) 15%,transparent);color:inherit;border-radius:5px;padding:0 3px;font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :is(.qgrid,.sqgrid) .opts{gap:9px}
 :is(.qgrid,.sqgrid) .opt{border-radius:14px;padding:10px 14px}
@@ -1416,12 +1417,26 @@ function stemHtml(html){
 /* Caso em cartão (01/12/2026, pedido do Léo, opção A): o enunciado vira um cartão com faixa na cor da disciplina, idade/tempo/números
    em destaque e a pergunta final separada em negrito. Tudo dentro do mesmo <p class="stem"> e sem mudar o texto (só <span>/<mark>),
    para os traços da S Pen continuarem presos às mesmas letras. */
-const STEM_HL=[/\b\d{1,3} anos( de idade)?\b/g,/\b\d{1,3}-year-old\b/g,/\bhá (?:\d+|uma?|dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|trinta) (?:horas?|dias?|semanas?|meses|mês|anos?)\b/g,/\b(?:for|over the (?:past|last)) (?:\d+|one|two|three|four|five|six|several) (?:hours?|days?|weeks?|months?|years?)\b/g,/\b\d+(?:[.,]\d+)?\s?(?:ºC|°C|°F|mmHg|bpm|irpm|\/min|mg\/dL|g\/dL|mEq\/L|\/mm³|\/µL|%)/g];
-const STEM_ASK=/^([^]*?[.!?:)])\s*((?:Assinale|Qual|Quais|Marque|Indique|Aponte|Com base|Com (?:as|essas) informações|Considerando|Diante|Neste caso|Nesse caso|Sobre (?:este|esse) caso|Which|What|Where|How|The most likely|Based on)[^<]*)$/;
+// destaque do caso: idade, tempo, número com unidade, valor rotulado ("IMC: 19", "VEF1/CVF: 0,58"), pressão "120x80". Um só regex: nunca marca dentro de outra marca.
+const STEM_NUM=String.raw`\d+(?:[.,]\d+)?`;
+const STEM_UNIT=String.raw`(?:%|ºC|°C|°F|mmHg|cmH2O|bpm|irpm|ipm|rpm|incursões por minuto|batimentos por minuto|(?:anos?|maços?)[-\/ ]?(?:maço|ano)|(?:céls?|células|cels)\/(?:mm³|mm3|µL)|\/mm³|\/mm3|\/µL|\/min|mg\/dL|g\/dL|mEq\/L|mmol\/L|U\/L|UI\/L|ng\/mL|pg\/mL|kg\/m²|mL\/kg|mL\/min|L\/min|kg|g|mg|mcg|cm|mm|mL|ml|L|anos?(?: de idade)?|meses|mês|semanas?|dias?|horas?|h|minutos?|min|vezes|years?|months?|weeks?|days?|hours?)`;
+const STEM_HL=new RegExp([
+  String.raw`\b\d{1,3}-year-old\b`,
+  String.raw`\b(?:há|por|durante|for|over the (?:past|last)) (?:uma?|dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte|trinta|one|two|three|four|five|six|several) (?:horas?|dias?|semanas?|meses|mês|anos?|hours?|days?|weeks?|months?|years?)\b`,
+  String.raw`\b\d{2,3}\s?[x×\/]\s?\d{2,3}\s?mmHg`,
+  String.raw`\b[A-Za-zÀ-ú][\wÀ-ú\/₂²]{0,11}\s?[:=]\s?${STEM_NUM}(?:\s?${STEM_UNIT})?(?![\wÀ-ú]|:\d)`,
+  String.raw`\b${STEM_NUM}\s?${STEM_UNIT}(?![\wÀ-ú])`,
+  String.raw`(?<!\d[:=])(?<=[:=]\s?)${STEM_NUM}(?![\wÀ-ú.,:]?\d)`
+].join("|"),"g");
+const STEM_ASK_W=String.raw`(?:Assinale|Qual|Quais|Marque|Indique|Aponte|Com base|Com (?:as|essas) informações|Considerando|Diante|Neste caso|Nesse caso|Sobre (?:este|esse) caso|Which|What|Where|How|The most likely|Based on)`;
+// pergunta final: separador (espaço ou <br>) capturado e devolvido igual, para o texto não mudar (anotações)
+const STEM_ASK=new RegExp(String.raw`^([^]*?[.!?:)])((?:\s|<br\s*\/?>)+)(${STEM_ASK_W}[^<]*)$`);
+const STEM_ASKQ=/^([^]*[.!:)])((?:\s|<br\s*\/?>)+)([A-ZÀ-Ý][^<.!?]*\?\s*)$/;
 function stemCase(html){
-  const hl=h=>h.split(/(<[^>]+>)/).map(seg=>{ if(seg.startsWith("<")) return seg; let t=seg; STEM_HL.forEach(r=>{ t=t.replace(r,m=>`<mark class="qhl">${m}</mark>`); }); return t; }).join("");
-  const m=html.match(STEM_ASK), head=m&&plain(m[1]).length>=60?m[1]:null;
-  return head?`<span class="qcase">${hl(head)}</span> <span class="qask">${m[2]}</span>`:`<span class="qcase">${hl(html)}</span>`;
+  const hl=h=>h.split(/(<[^>]+>)/).map(seg=>seg.startsWith("<")?seg:seg.replace(STEM_HL,m=>`<mark class="qhl">${m}</mark>`)).join("");
+  let m=html.match(STEM_ASK); if(!m||plain(m[1]).length<60) m=html.match(STEM_ASKQ);
+  const ok=m&&plain(m[1]).length>=60;
+  return ok?`<span class="qcase">${hl(m[1])}</span>${m[2]}<span class="qask">${m[3]}</span>`:`<span class="qcase">${hl(html)}</span>`;
 }
 // links do Drive (figuras/tabelas) que estão só na versão curta: repete no fim da versão detalhada
 function driveLinks(short,long){ const L=(String(short||"").match(/<a href="https:\/\/drive\.google\.com\/[^"]+" target="_blank" rel="noopener">[^<]+<\/a>/g)||[]).filter((x,i,A)=>{ const h=x.match(/href="([^"]+)"/)[1]; return !String(long||"").includes(h) && A.findIndex(y=>y.includes(h))===i; }); return L.length?"<br><br><strong>"+T2("Recursos visuais","Visual resources")+":</strong><br>"+L.join("<br>"):""; }

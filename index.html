@@ -1187,7 +1187,7 @@ mark.qhl{background:color-mix(in srgb,var(--qd,var(--accent)) 15%,transparent);c
 /* Discursiva (02/12/2026, pedido do Léo): espaço para escrever (caneta ou teclado) antes de ver a resposta esperada */
 .dsbox{display:flex;flex-direction:column;gap:10px}
 .dslab{font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.dslab small{font-weight:400}
+.dslab small{font-weight:400} .dspadb{padding:4px 10px;font-size:12.5px}
 .dspad{min-height:190px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 33px,var(--line) 33px,var(--line) 34px);background-position:0 8px}
 textarea.dsw{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;border:0;border-radius:14px;padding:12px 14px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:calc(15px * var(--fs) * var(--qfs,1));line-height:1.55}
 textarea.dsw:focus{outline:2px solid var(--accent);outline-offset:1px}
@@ -2543,8 +2543,8 @@ function dsHTML(q,c,d,it,pick,sc,lsnRow){ const id=esc(q.id), w=dwOf(q.id), show
     ${c.src?`<details class="answer-source"><summary>${tr("source")}</summary><div>${safe(c.src)}</div></details>`:""}
     <div class="row">${lsnRow?`<button class="btn small qrow-lesson" data-act="lspot" data-q="${id}">🎯 ${T2("Ver na lição","See in lesson")}</button><button class="btn small ghost" data-act="lesson" data-id="${esc(lsnRow.id)}">📖 ${T2("Lição do tema","Topic lesson")}</button>`:""}<button class="btn small ghost" data-act="askClaude" data-q="${id}">💬 ${T2("Perguntar ao Claude","Ask Claude")}</button><button class="btn small ghost" data-act="report" data-q="${id}">⚑ ${T2("Contestar","Report")}</button></div>`:"";
   return `<div class="dsbox" lang="pt-BR">
-    <div class="dslab"><span>✍ ${T2("Sua resposta","Your answer")}</span><small>${T2("escreva com a caneta na área pautada (ligue o ✍) ou digite abaixo","write with the pen on the lined area (turn on ✍) or type below")}</small></div>
-    <div class="dspad"${sc?` data-ab="${id}:d"`:""} aria-label="${T2("Área para escrever com a caneta","Area to write with the pen")}"></div>
+    <div class="dslab"><span>✍ ${T2("Sua resposta","Your answer")}</span><button type="button" class="btn small ghost dspadb" data-act="dsPad" data-q="${id}" aria-pressed="${!!w.pad}">${w.pad?T2("Fechar espaço da caneta","Close pen area"):T2("✍ Escrever à caneta","✍ Write with pen")}</button></div>
+    ${w.pad?`<div class="dspad"${sc?` data-ab="${id}:d"`:""} aria-label="${T2("Área para escrever com a caneta (ligue o ✍)","Area to write with the pen (turn on ✍)")}"></div>`:""}
     <textarea class="dsw" data-dsw="${id}" rows="5" placeholder="${T2("Digite aqui o que você escreveria na prova…","Type what you would write on the exam…")}">${esc(w.t||"")}</textarea>
     ${shown?ans:`<button type="button" class="btn primary" data-act="dsShow" data-q="${id}">${T2("Ver resposta esperada","Show expected answer")}</button>`}
     ${grade}${res}${after}
@@ -4517,6 +4517,7 @@ document.addEventListener("click", async e=>{
   if(act==="report"){ return openReport(a.dataset.q); }
   if(act==="askClaude"){ return askClaude(a.dataset.q); }
   if(act==="dsShow"){ const ta=$(`#view textarea[data-dsw="${CSS.escape(a.dataset.q)}"]`); if(ta) { dwSet(a.dataset.q,{t:ta.value}); saveProg(); } return dsRerender(a.dataset.q,it=>{ it.dsr=true; }); }
+  if(act==="dsPad"){ const ta=$(`#view textarea[data-dsw="${CSS.escape(a.dataset.q)}"]`); dwSet(a.dataset.q,{pad:!dwOf(a.dataset.q).pad,...(ta?{t:ta.value}:{})}); saveProg(); return dsRerender(a.dataset.q,()=>{}); }
   if(act==="dsMC"){ return dsRerender(a.dataset.q,it=>{ it.dsMC=true; }); }
   if(act==="askGemini"){ return askGemini(a.dataset.q); }
   if(act==="askLesson"){ return askLesson(a.dataset.d,a.dataset.t); }

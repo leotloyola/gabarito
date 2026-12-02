@@ -1224,6 +1224,18 @@ details.dsmore>summary{cursor:pointer}
 /* fonte das questões no escuro (01/12/2026, Léo escolheu paleta grafite + Literata): enunciado e alternativas; prova em rolagem (fundo escuro) também */
 :root[data-theme="dark"] :is(.qgrid,.sqgrid) :is(.stem,.otext),body.sqdk .sqgrid :is(.stem,.otext){font-family:"Literata",var(--f-read)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.qgrid,.sqgrid) :is(.stem,.otext){font-family:"Literata",var(--f-read)}}
+
+/* 02/12 v230 (Léo): alternativas sempre debaixo do enunciado, em qualquer largura (sem questão em 2 colunas) */
+@media (min-width:960px){
+  html body #view .qgrid:not(.l3){display:flex;flex-direction:column;gap:18px;align-items:stretch}
+  html body #view .qgrid.l3>.qcol{display:flex;flex-direction:column;gap:18px;align-items:stretch}
+  html body #view .qgrid .qleft,html body #view .qgrid .qright{display:flex;flex-direction:column;gap:12px;position:static;top:auto;max-height:none;overflow:visible;min-width:0}
+  html body #view .qgrid .qright>.gdrag[data-g="q"]{display:none!important}
+  html body .wrap:has(.qgrid:not(.l3)){max-width:960px}
+}
+@media (min-width:1500px){
+  html body #view .qgrid.l3{grid-template-columns:minmax(0,1fr) var(--lpw,minmax(0,1.2fr))}
+}
 </style>
 </head>
 <body>

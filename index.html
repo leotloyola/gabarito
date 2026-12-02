@@ -1184,6 +1184,18 @@ mark.qhl{background:color-mix(in srgb,var(--qd,var(--accent)) 15%,transparent);c
 .result.qres.bad{background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad-bar)}
 .result.qres .qres-i{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;font-weight:700}
 .result.qres.ok .qres-i{background:var(--ok-bar)}.result.qres.bad .qres-i{background:var(--bad-bar)}
+/* Discursiva (02/12/2026, pedido do Léo): espaço para escrever (caneta ou teclado) antes de ver a resposta esperada */
+.dsbox{display:flex;flex-direction:column;gap:10px}
+.dslab{font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dslab small{font-weight:400}
+.dspad{min-height:190px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 33px,var(--line) 33px,var(--line) 34px);background-position:0 8px}
+textarea.dsw{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;border:0;border-radius:14px;padding:12px 14px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:calc(15px * var(--fs) * var(--qfs,1));line-height:1.55}
+textarea.dsw:focus{outline:2px solid var(--accent);outline-offset:1px}
+.box.dsans{background:var(--ok-soft);box-shadow:0 0 0 1px var(--ok-bar) inset}.box.dsans h3{color:var(--ok);margin:0 0 6px;font-size:14px}
+.dsgrade{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.dsgrade>span{font-size:14px;color:var(--muted);margin-right:4px}
+.dsgrade .btn{min-width:92px}
+.dsmc{align-self:flex-start;font-size:12.5px;color:var(--muted);background:none;border:0;padding:2px 0;text-decoration:underline;cursor:pointer}
+details.dsmore>summary{cursor:pointer}
 .qseg{display:flex;gap:4px;flex:1;min-width:80px;align-items:center}
 .qseg i{flex:1;height:7px;border-radius:999px;background:var(--line)}
 .qseg i.ok{background:var(--ok-bar)}.qseg i.bad{background:var(--bad-bar)}
@@ -1390,10 +1402,10 @@ function syncMerge(L,R,localSet){ L=L||{}; R=R||{};
   const Ls=L.settings||{}; if(NAV_SET.some(k=>Ls[k]!=null)) NAV_SET.forEach(k=>{ if(Ls[k]!=null) settings[k]=Ls[k]; else delete settings[k]; });
   return {settings, q:newer(L.q,R.q), fc:newer(L.fc,R.fc), log, ev,
     sims:uni(L.sims,R.sims,x=>x.ts+"|"+(x.topic||x.exam||"")).sort((a,b)=>(a.ts||0)-(b.ts||0)), reports:uni(L.reports,R.reports,x=>x.id||JSON.stringify(x)),
-    read:Object.assign({},L.read||{},R.read||{}), marked:mergeStampedMap(L.marked,R.marked), better:mergeStampedMap(L.better,R.better), exr:mergeStampedMap(L.exr,R.exr), annotations:mergeStampedMap(L.annotations,R.annotations),
+    read:Object.assign({},L.read||{},R.read||{}), marked:mergeStampedMap(L.marked,R.marked), better:mergeStampedMap(L.better,R.better), exr:mergeStampedMap(L.exr,R.exr), annotations:mergeStampedMap(L.annotations,R.annotations), dw:mergeStampedMap(L.dw,R.dw),
     tutor:Object.assign({},L.tutor||{},R.tutor||{})}; }
 function progSig(p){ return JSON.stringify([Object.keys(p.q||{}).length,Object.keys(p.fc||{}).length,(p.ev||[]).length,progClock(p),Math.max(0,...Object.values(p.fc||{}).map(x=>+x?.ts||0)),(p.sims||[]).length,(p.reports||[]).length,Object.keys(p.read||{}).length,p.settings||{}]); }
-function progClock(p){ return Math.max(0,...Object.values(p?.q||{}).map(x=>+x?.ts||0),...Object.values(p?.marked||{}).map(x=>+x?.ts||0),...Object.values(p?.exr||{}).map(x=>+x?.ts||0),...Object.values(p?.better||{}).map(x=>+x?.ts||0),...Object.values(p?.annotations||{}).map(x=>+x?.ts||0)); }
+function progClock(p){ return Math.max(0,...Object.values(p?.q||{}).map(x=>+x?.ts||0),...Object.values(p?.marked||{}).map(x=>+x?.ts||0),...Object.values(p?.exr||{}).map(x=>+x?.ts||0),...Object.values(p?.better||{}).map(x=>+x?.ts||0),...Object.values(p?.annotations||{}).map(x=>+x?.ts||0),...Object.values(p?.dw||{}).map(x=>+x?.ts||0)); }
 const set = () => S.prog.settings;
 const tr = k => (T[set().lang]||T.pt)[k] ?? T.pt[k] ?? k;
 
@@ -2450,6 +2462,7 @@ function examShort(ex){ const parts=String(ex||"").split("·").map(x=>x.trim()),
 function questionHTML(q, it, reveal, simMode, sc, head){ // sc = prova em página única (rolagem); head = {k:"Questão N", flag:html} na prova
   const lsnRow=!simMode&&lessonOf(q.discipline,q.topic); // botão "Lição do tema" junto da explicação, sem precisar subir até as etiquetas
   const {c, lang, fallback} = content(q); if(!c) return "";
+  const dsc = c.disc && !it?.dsMC ? c.disc : null; // discursiva: escrever antes de ver a resposta esperada
   const perm = it?.perm || c.opts.map((_,i)=>i);
   const pick = it?.pick ?? null;
   // topo enxuto (01/12/2026, Léo escolheu a opção 3): uma linha de texto discreto (★, provas, avisos) + ícones à direita;
@@ -2506,12 +2519,45 @@ function questionHTML(q, it, reveal, simMode, sc, head){ // sc = prova em págin
   const pane=lp?lpPaneHTML(lsn):"";
   const lpTag=lsn&&LP_Q.matches&&!lpOn()?`<button type="button" class="qm-b" data-act="lpane" title="${T2("Lição ao lado","Lesson panel")}" aria-label="${T2("Lição ao lado","Lesson panel")}">◧</button>`:"";
   const qd=discColor(allDiscs().find(x=>x.id===q.discipline));
-  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags qmeta"><span class="qm-t">${tags.join("")}</span><span class="qm-a">${head?.flag||""}${lsn?`<button type="button" class="qm-b" data-act="lesson" data-id="${esc(lsn.id)}" title="${T2("Lição do tema","Topic lesson")}" aria-label="${T2("Lição do tema","Topic lesson")}">📖</button>`:""}${lpTag}${sc?"":annotationControls(q)}${qlb}</span></div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(c.stem))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,`<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`,"r")}${pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
+  const stemTxt = dsc ? (dsc.q || String(c.stem).replace(/(\s*<br\s*\/?>)*\s*Qual alternativa traz a resposta esperada\?\s*$/i,"")) : c.stem;
+  const rightHTML = dsc ? dsHTML(q,c,dsc,it,pick,sc,lsnRow) : `<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`;
+  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags qmeta"><span class="qm-t">${tags.join("")}</span><span class="qm-a">${head?.flag||""}${lsn?`<button type="button" class="qm-b" data-act="lesson" data-id="${esc(lsn.id)}" title="${T2("Lição do tema","Topic lesson")}" aria-label="${T2("Lição do tema","Topic lesson")}">📖</button>`:""}${lpTag}${sc?"":annotationControls(q)}${qlb}</span></div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(stemTxt))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,rightHTML,"r")}${dsc&&pick!==null?"":pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
 }
+/* ---------- DISCURSIVA (02/12/2026, pedido do Léo) ----------
+   Questão com i18n.<lang>.disc = {q, ans, only?}: mostra o enunciado discursivo, uma área pautada para a caneta (✍) e um campo de texto
+   (o teclado Samsung também converte a escrita da S Pen em texto), depois "Ver resposta esperada" e a autoavaliação.
+   A autoavaliação marca a alternativa certa (Acertei) ou uma errada (Parcial/Errei), então placar, revisão e prova seguem iguais.
+   O texto digitado fica em progress.dw[id] = {t, g, ts}. Com only: a questão não tem versão de múltipla escolha. */
+function dwSave(){}
+function dwOf(id){ return (S.prog.dw||{})[id]||{}; }
+function dwSet(id,o){ S.prog.dw=S.prog.dw||{}; S.prog.dw[id]=Object.assign({},dwOf(id),o,{ts:now()}); }
+const DSG=g=>({ok:["✓",T2("Acertei","Got it")],par:["≈",T2("Parcial","Partly")],bad:["✕",T2("Errei","Missed")]})[g];
+function dsHTML(q,c,d,it,pick,sc,lsnRow){ const id=esc(q.id), w=dwOf(q.id), shown=pick!==null||!!it?.dsr, wrong=c.opts.findIndex((_,i)=>i!==q.correct);
+  const ans=`<div class="box dsans"${sc?` data-ab="${id}:a"`:""}><h3>${T2("Resposta esperada","Expected answer")}</h3>${safe(d.ans)}</div>`;
+  const g=pick===null?null:(w.g&&(w.g==="ok")===(pick===q.correct)?w.g:(pick===q.correct?"ok":"bad"));
+  const grade=pick===null&&shown?`<div class="dsgrade"><span>${T2("Como foi a sua resposta?","How did you do?")}</span><button type="button" class="btn small" data-pick="${q.correct}" data-dsg="ok" data-q="${id}">✓ ${T2("Acertei","Got it")}</button>${wrong>=0?`<button type="button" class="btn small" data-pick="${wrong}" data-dsg="par" data-q="${id}">≈ ${T2("Parcial","Partly")}</button><button type="button" class="btn small" data-pick="${wrong}" data-dsg="bad" data-q="${id}">✕ ${T2("Errei","Missed")}</button>`:""}</div>`:"";
+  const res=g?`<div class="result qres ${g==="ok"?"ok":"bad"}"><span class="qres-i" aria-hidden="true">${DSG(g)[0]}</span><span><b>${T2("Sua autoavaliação","Your self-check")}: ${DSG(g)[1]}.</b> ${g==="ok"?T2("Volta para revisão mais tarde.","Comes back later for review."):T2("Volta para revisão em breve.","Comes back soon for review.")}</span></div>`:"";
+  const subj=tagsOf(q); const more=c.peg||c.pegMore;
+  const after=pick!==null?`${subj.length?`<div class="qsubj"><b>${T2("Assunto","Topic")}:</b> ${subj.map(esc).join(" · ")}</div>`:""}${tutorNoteHTML(q.id)}${sc?"":cxQHTML(q.id)}
+    ${more?`<details class="box peg dsmore"${sc?` data-ab="${id}:p"`:""}><summary><b>${T2("Comentário e aprofundamento","Comments and deep dive")}</b></summary><div style="margin-top:8px">${safe(c.peg?pegFull(q,c):c.pegMore)}</div></details>`:""}
+    ${c.src?`<details class="answer-source"><summary>${tr("source")}</summary><div>${safe(c.src)}</div></details>`:""}
+    <div class="row">${lsnRow?`<button class="btn small qrow-lesson" data-act="lspot" data-q="${id}">🎯 ${T2("Ver na lição","See in lesson")}</button><button class="btn small ghost" data-act="lesson" data-id="${esc(lsnRow.id)}">📖 ${T2("Lição do tema","Topic lesson")}</button>`:""}<button class="btn small ghost" data-act="askClaude" data-q="${id}">💬 ${T2("Perguntar ao Claude","Ask Claude")}</button><button class="btn small ghost" data-act="report" data-q="${id}">⚑ ${T2("Contestar","Report")}</button></div>`:"";
+  return `<div class="dsbox" lang="pt-BR">
+    <div class="dslab"><span>✍ ${T2("Sua resposta","Your answer")}</span><small>${T2("escreva com a caneta na área pautada (ligue o ✍) ou digite abaixo","write with the pen on the lined area (turn on ✍) or type below")}</small></div>
+    <div class="dspad"${sc?` data-ab="${id}:d"`:""} aria-label="${T2("Área para escrever com a caneta","Area to write with the pen")}"></div>
+    <textarea class="dsw" data-dsw="${id}" rows="5" placeholder="${T2("Digite aqui o que você escreveria na prova…","Type what you would write on the exam…")}">${esc(w.t||"")}</textarea>
+    ${shown?ans:`<button type="button" class="btn primary" data-act="dsShow" data-q="${id}">${T2("Ver resposta esperada","Show expected answer")}</button>`}
+    ${grade}${res}${after}
+    ${!d.only&&pick===null?`<button type="button" class="dsmc" data-act="dsMC" data-q="${id}">${T2("Prefiro responder como múltipla escolha","Answer as multiple choice instead")}</button>`:""}
+  </div>`; }
+function dsRerender(id,fn){ const s=S.session; if(!s) return; const i=s.items.findIndex(x=>x.id===id); if(i<0) return; fn(s.items[i]);
+  if(s.scroll){ const sec=$("#view #sq-"+i); if(sec){ const y0=sec.getBoundingClientRect().top; sec.outerHTML=sqItem(s,i); const ns=$("#view #sq-"+i), asf=ns?.closest("[data-ann-surface]"); if(asf) annInit(asf); pickKeep(y0,()=>$("#view #sq-"+i)); } posSave(); return; }
+  const y=window.scrollY; render(); window.scrollTo(0,y); }
 /* ---------- PERGUNTAR AO CLAUDE (monta o prompt no navegador; nada é enviado a servidor do app) ---------- */
 function askPrompt(id){
   const q=S.qs.get(id); if(!q) return null; const {c}=content(q); if(!c) return null;
   const it=S.session?.items?.find(x=>x.id===id); const perm=it?.perm||c.opts.map((_,i)=>i); const pick=it?.pick;
+  if(c.disc&&!it?.dsMC){ const w=dwOf(id); return ["Estou estudando esta questão discursiva. Responda em português, de forma direta e técnica. "+(it&&it.pick==null&&!it.dsr?"AINDA NÃO VI a resposta esperada: não a revele, me ajude a raciocinar.":"Compare a minha resposta com a esperada e diga o que faltou ou está errado."),"","QUESTÃO"+(q.exam?" ("+q.exam+")":"")+":",plain(c.disc.q||c.stem),"","MINHA RESPOSTA:",w.t||"(ainda não escrevi)",...(it&&it.pick==null&&!it.dsr?[]:["","RESPOSTA ESPERADA:",plain(c.disc.ans)])].join("\n"); }
   const Ls=L, pos=o=>Ls[perm.indexOf(o)];
   const ord=perm.map(o=>({o,t:c.opts[o]}));
   if(it&&it.pick==null) return [ // ainda não respondida: pede ajuda para raciocinar, sem gabarito nem comentário
@@ -4408,6 +4454,7 @@ document.addEventListener("click", async e=>{
   const lgB=e.target.closest("[data-lang]"); if(lgB){ set().lang=lgB.dataset.lang; saveProg(); render(); return; }
   const su=e.target.closest("[data-su]"); if(su){ const k=su.dataset.su, v=su.dataset.val; S.setup[k]= k==="count"?Number(v):v; setupKeep(); render(); return; }
   const sw=e.target.closest("[data-sw]"); if(sw){ const k=sw.dataset.sw; S.setup[k]=!S.setup[k]; setupKeep(); render(); return; }
+  const dsg=e.target.closest("[data-dsg]"); if(dsg){ dwSet(dsg.dataset.q,{g:dsg.dataset.dsg}); }
   const pk=e.target.closest("[data-pick]"); if(pk && !pk.disabled){ const s=S.session; if(!s) return; if(s.scroll&&!s.done){ const sec=pk.closest(".sq"); if(sec) sqPick(sec,Number(pk.dataset.pick)); return; } const it=s.items[s.i]; const q=S.qs.get(it.id); const p=Number(pk.dataset.pick);
      const y0=pk.getBoundingClientRect().top, keep=()=>pickKeep(y0,()=>$('#view [data-pick="'+p+'"]'));
      if(s.mode==="study"){ it.pick=p; record(q,p,{rev:s.kind==="review", ms:it.t0?now()-it.t0:null}); render(); keep(); }
@@ -4469,6 +4516,8 @@ document.addEventListener("click", async e=>{
   if(act==="driveOpen"){ return openDrive(a.dataset.id); }
   if(act==="report"){ return openReport(a.dataset.q); }
   if(act==="askClaude"){ return askClaude(a.dataset.q); }
+  if(act==="dsShow"){ const ta=$(`#view textarea[data-dsw="${CSS.escape(a.dataset.q)}"]`); if(ta) { dwSet(a.dataset.q,{t:ta.value}); saveProg(); } return dsRerender(a.dataset.q,it=>{ it.dsr=true; }); }
+  if(act==="dsMC"){ return dsRerender(a.dataset.q,it=>{ it.dsMC=true; }); }
   if(act==="askGemini"){ return askGemini(a.dataset.q); }
   if(act==="askLesson"){ return askLesson(a.dataset.d,a.dataset.t); }
   if(act==="better"){ return openBetter(a.dataset.q); }
@@ -4613,7 +4662,7 @@ document.addEventListener("click", async e=>{
   if(act==="delQ"){ const id=a.dataset.q; return arm(a, tr("confirmDel"), async ()=>{ try{ await S.db.doc("questions/"+id).delete(); S.qs.delete(id); toast(tr("deleted")); closeSheet(); cacheSave(); render(); }catch(err){ toast(tr("aiErr")); } }); }
   if(act==="resetProg"){ return arm(a, tr("confirmReset"), ()=>{ S.prog=mergeProg(S.prog,{settings:Object.assign({},S.prog.settings,{resetAt:now()})}); S.session=null; S.fcDeck=null; saveProg(); closeSheet(); toast(tr("resetDone")); render(); }); }
 });
-document.addEventListener("input", e=>{ if(e.target.id!=="srQ") return; clearTimeout(srRefresh.it); srRefresh.it=setTimeout(()=>{ S.srch.text=e.target.value; srRefresh(); },180); });
+document.addEventListener("input", e=>{ const dw=e.target.closest?.("textarea[data-dsw]"); if(dw){ dwSet(dw.dataset.dsw,{t:dw.value}); clearTimeout(dwSave.t); dwSave.t=setTimeout(saveProg,900); return; } if(e.target.id!=="srQ") return; clearTimeout(srRefresh.it); srRefresh.it=setTimeout(()=>{ S.srch.text=e.target.value; srRefresh(); },180); });
 document.addEventListener("change", e=>{
   const di=e.target.closest("[data-pdate]"); if(di){ const P=PL(); if(di.value) P.dates[di.dataset.pdate]=di.value; else delete P.dates[di.dataset.pdate]; saveProg(); render(); return; }
   const ci=e.target.closest("[data-pinc]"); if(ci){ const P=PL(); if(ci.checked) delete P.hide[ci.dataset.pinc]; else P.hide[ci.dataset.pinc]=1; saveProg(); render(); }

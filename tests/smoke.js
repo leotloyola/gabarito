@@ -717,6 +717,16 @@ function fixture(){
       if(!r.btn||!r.bar) throw new Error("botão/barra "+JSON.stringify(r)); if(r.acento!=="1/1"||!r.abriu) throw new Error("acento/recolhida "+JSON.stringify(r));
       if(!/^1\/2/.test(r.sin)||r.cross<3||!r.txt||r.cur!==1) throw new Error("sinônimos "+JSON.stringify(r)); if(r.nada!=="nada") throw new Error("nada "+r.nada);
       if(!r.reap||r.reap2!==1||!r.closed||!r.texto||!r.gone) throw new Error("ciclo "+JSON.stringify(r)); });
+    await step("discursiva: escrever, ver resposta esperada e autoavaliar", async()=>{
+      const r=await p.evaluate(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const q=S.qs.get("da-t2-ufpr-1"), old=q.i18n.pt; q.i18n.pt={...old,stem:old.stem+"<br><br>Qual alternativa traz a resposta esperada?",disc:{q:"",ans:"<b>Resposta</b> modelo fictícia."}}; delete S.prog.q[q.id]; S.prog.dw={};
+        S.session=null; set().std="ufpr"; set().topic="t2"; S.session=buildSession("topic",[q],{mode:"study",count:1}); go("study"); await W(50); const out={};
+        out.pad=!!document.querySelector("#view .dspad"); out.ta=!!document.querySelector('#view textarea[data-dsw]'); out.opts=document.querySelectorAll("#view .opts [data-pick]").length; out.strip=!/Qual alternativa traz/.test(document.querySelector("#view .stem").textContent);
+        const ta=document.querySelector('#view textarea[data-dsw]'); ta.value="Minha resposta"; ta.dispatchEvent(new Event("input",{bubbles:true})); out.saved=S.prog.dw[q.id]?.t;
+        document.querySelector('[data-act="dsShow"]').click(); await W(30); out.ans=/Resposta<\/b> modelo/.test(document.querySelector("#view .dsans")?.innerHTML||""); out.keep=document.querySelector('#view textarea[data-dsw]').value;
+        document.querySelector('[data-dsg="ok"]').click(); await W(30); out.rec=S.prog.q[q.id]?.ok; out.g=S.prog.dw[q.id]?.g; out.res=!!document.querySelector("#view .dsbox .result.ok"); out.mc=!!document.querySelector('#view [data-act="dsMC"]');
+        q.i18n.pt=old; delete S.prog.q[q.id]; S.prog.dw={}; S.session=null; set().std="all"; go("home"); return out; });
+      if(!r.pad||!r.ta||r.opts!==0||!r.strip) throw new Error("tela "+JSON.stringify(r)); if(r.saved!=="Minha resposta"||r.keep!=="Minha resposta") throw new Error("texto "+JSON.stringify(r));
+      if(!r.ans||r.rec!==true||r.g!=="ok"||!r.res||r.mc) throw new Error("fluxo "+JSON.stringify(r)); });
     await step("alternativas F e G têm letra", async()=>{
       const r=await p.evaluate(()=>{ const L7={stem:"Seis+",opts:[0,1,2,3,4,5,6].map(j=>({t:"Op "+j,why:"x"}))}; const q={id:"u7",discipline:"da",topic:"t1",standard:"usmle",origin:"real",correct:5,pri:1,i18n:{en:L7}};
         const h=questionHTML(q,{perm:[0,1,2,3,4,5,6],pick:5},true,false); return {f:/class="letter">F</.test(h),g:/class="letter">G</.test(h),und:/undefined/.test(h)}; });

@@ -149,7 +149,7 @@ function fixture(){
       const v=k=>p.evaluate(k=>getComputedStyle(document.documentElement).getPropertyValue(k),k);
       await p.evaluate(()=>{ S.session=null; go("home"); }); await p.waitForTimeout(50); await drag('#tabs>.gdrag',40); if(!await v("--navw")) throw new Error("menu não arrastou");
       await p.evaluate(()=>{ S.session=null; S.setup=null; set().topic="t1"; go("study"); }); await p.click('[data-act="startSession"]'); await p.waitForTimeout(50);
-      if(await p.evaluate(()=>document.body.classList.contains("focus"))){ await drag('#view .qright>.gdrag',-60); if(!await v("--qlw")) throw new Error("colunas não arrastaram"); }
+      { const r=await p.evaluate(()=>{ const st=document.querySelector("#view .stem"), op=document.querySelector("#view .opt"); if(!st||!op) return null; const a=st.getBoundingClientRect(), o=op.getBoundingClientRect(); return {below:o.top>=a.bottom-1, wide:o.width>=a.width*0.9}; }); if(!r||!r.below||!r.wide) throw new Error("alternativas não estão debaixo do enunciado "+JSON.stringify(r)); }
       await p.click('[data-pick="0"]'); });
     await step("simulado sem verde antes de responder", async()=>{ const r=await p.evaluate(()=>{ S.session=null; S.setup=null; set().topic="t1"; go("study"); return 1; }); await p.click('[data-su="mode"][data-val="sim"]'); await p.click('[data-act="startSession"]');
       const n=await p.evaluate(()=>document.querySelectorAll("#view .opt.correct,#view .opt.wrong,#view .result").length); if(n) throw new Error("revelou antes de responder: "+n);

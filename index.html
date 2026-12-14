@@ -161,7 +161,7 @@ h2{font-family:var(--f-display);font-weight:600;font-size:calc(15px * var(--fs))
 :root[data-theme="dark"] .hero .eyebrow{color:color-mix(in srgb,var(--dc,var(--accent)) 40%,#fff)}
 .hrow{display:flex;align-items:center;gap:14px;margin:8px 0 4px}
 .hrow .big{font-size:58px;font-weight:300}
-.hl{display:flex;flex-direction:column;min-width:0}.hl b{font-size:17px;line-height:1.25}.hl small{color:var(--muted);font-size:12.5px}
+.hl{display:flex;flex-direction:column;min-width:0}.hl b{font-size:17px;line-height:1.25}.hl small{color:var(--muted);font-size:12.5px}.hl small a{color:var(--accent);text-decoration:none;font-weight:500}.hl small a:hover{text-decoration:underline}
 .hbar{margin-top:10px;font-size:12.5px;color:var(--muted)}.hbar .track{margin-top:6px;height:8px}
 .hsm{font-size:12.5px;color:var(--muted)}
 .hnext{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--hair);font-size:12.5px;color:var(--muted)}
@@ -175,7 +175,7 @@ details.recmore>summary::after{content:" ▾"}details.recmore[open]>summary::aft
 .recrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;border-radius:14px;padding:10px 14px;background:var(--surface);color:var(--ink);font:inherit;box-shadow:0 0 0 1px var(--hair) inset;min-height:48px}
 .recrow span{display:flex;flex-direction:column;min-width:0}.recrow b{font-size:14px;font-weight:600}.recrow small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .contbtn .ci{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-size:15px;flex:none}
-.contbtn .ct{flex:1;min-width:0;display:flex;flex-direction:column}.contbtn .ct b{font-size:16px}.contbtn .ct small{opacity:.85;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contbtn .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.contbtn .ct b{font-size:16px}.contbtn .ct small{opacity:.88;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contbtn .ct small.why{margin:2px 0 0;padding:0;border:0;font-size:12px;line-height:1.35;color:inherit;opacity:.85;white-space:normal}
 .contbtn .go{opacity:.8}
 .kpis.today .v small{font-size:13px;font-weight:400;color:var(--muted)}
 .errs .ev{font-size:15px;margin-top:4px}.errs .ev b{font-size:26px;font-weight:600;margin-right:2px;color:var(--bad)}
@@ -1093,7 +1093,7 @@ input[type=date]{font:inherit;font-size:13px;padding:6px 8px;border-radius:10px;
 .ann-float .btn{font-size:12.5px;padding:7px 10px;min-height:38px;white-space:nowrap;flex:none}.ann-float .ann-ic{width:22px;height:22px;display:block}.ann-float.mini{padding:6px}.ann-float.mini .btn{font-size:15px;gap:6px}.ann-float [data-act="annMin"] .ann-ic{width:24px;height:24px}.ann-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
 .ann-sizes{display:flex;gap:4px}.ann-size{width:34px;height:34px;padding:0;border-radius:50%;border:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;cursor:pointer}.ann-size i{display:block;width:var(--d);height:var(--d);border-radius:50%;background:var(--ink)}.ann-size[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
 body.ann-on main{padding-bottom:96px}
-.qleft .ann-surface.ann-enabled:not(.ann-auto){min-height:45vh}@media(min-width:900px){.qleft .ann-surface{min-height:45vh}}
+.qleft .ann-surface.ann-enabled:not(.ann-auto){min-height:45vh}
 /* sem barra inferior (modo foco) ou com a lição aberta por cima (folha), a barra desce para o rodapé */
 body.focus .ann-float{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 body:has(#layer .sheet) .ann-float{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
@@ -1101,7 +1101,7 @@ body:has(#layer .sheet) .ann-float{bottom:calc(12px + env(safe-area-inset-bottom
 .ann-float.mini{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;padding:3px;border-radius:14px;opacity:.6;transition:opacity .2s;box-shadow:0 2px 10px rgba(0,0,0,.14),0 0 0 1px var(--line)}
 .ann-float.mini:hover,.ann-float.mini:focus-within{opacity:1}.ann-float.mini .btn{min-height:32px;padding:4px 8px;font-size:13px;gap:4px}.ann-float.mini [data-act="annMin"] .ann-ic{width:18px;height:18px}
 /* tela dividida, anotando a lição: barra só na coluna da lição, colada ao rodapé, à direita e compacta */
-body.ann-pg .ann-float:not(.mini){left:var(--apC);max-width:var(--apW)}
+body.ann-pg .ann-float:not(.mini){left:clamp(calc(min(var(--apW,calc(100vw - 24px)),calc(100vw - 24px)) / 2 + 12px),var(--apC,50%),calc(100vw - min(var(--apW,calc(100vw - 24px)),calc(100vw - 24px)) / 2 - 12px));max-width:min(var(--apW,calc(100vw - 24px)),calc(100vw - 24px))}
 body.ann-pg .ann-float.mini{right:var(--apR)}
 body.ann-lp .ann-float{left:auto!important;right:var(--alR,12px)!important;transform:none!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;max-width:var(--alW,calc(100vw - 24px))}
 body.ann-lp .ann-float:not(.mini){gap:3px;padding:4px 6px;border-radius:14px}
@@ -1974,19 +1974,19 @@ function renderTabs(){
   $("#tabs").innerHTML = ["home","tutor","mapa","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&S.view==="cards")||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
 }
 function openNavMore(){ const X=["mapa","plan","stats","bank"];
-  openSheet(`<h2 style="margin:0">${T2("Mais","More")}</h2><div class="plist">${X.map(v=>`<button type="button" class="prow navx" data-nav="${v}" ${S.view===v?'aria-current="page"':""}><span class="navx-ic">${ICONS[v]}</span><span>${tr(v)}</span></button>`).join("")}</div>`); }
+  openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T2("Mais","More")}</h2><button type="button" class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div><div class="plist">${X.map(v=>`<button type="button" class="prow navx" data-nav="${v}" ${S.view===v?'aria-current="page"':""}><span class="navx-ic">${ICONS[v]}</span><span>${tr(v)}</span></button>`).join("")}</div>`); }
 function renderCtx(){
   const cp=curPer(), root=curDisc(), isUSMLE=cp==="usmle"&&root?.id==="usmle";
   if(isUSMLE&&!(root.topics||[]).some(x=>x.id===set().topic)){ set().topic=root.topics.find(x=>topicCount(x.id)>0)?.id||root.topics[0]?.id||null; set().sub=""; saveProg(); }
   const d=curDisc(), t=curTopic(), st=set().std, lg=set().lang, en=lg==="en";
   const dOpts=(isUSMLE?(d?.topics||[]):discs()).map(x=>'<option value="'+esc(x.id)+'" '+((isUSMLE?x.id===set().topic:d&&x.id===d.id)?"selected":"")+'>'+esc(nm(x))+'</option>').join("");
   const themeOpts=(t?.subs||[]).map(x=>'<option value="'+esc(x.id)+'" '+(set().sub===x.id?"selected":"")+'>'+esc(nm(x))+'</option>').join("");
-  if(S.view==="lesson"||S.view==="search"||(tuOn()&&S.tuB!=null)){ $("#ctx").innerHTML=""; return; }
+  if(["lesson","search","tutor"].includes(S.view)||(tuOn()&&S.tuB!=null)){ $("#ctx").innerHTML=""; return; }
   const ps=periods();
   const perSel=ps.length?'<label class="sel per"><span class="lab">'+(en?"Year/term":"Período")+'</span><select id="selPer" aria-label="'+(en?"Term":"Período")+'">'+ps.map(x=>'<option value="'+x+'" '+(cp===x?"selected":"")+'>'+(en?"Term "+x:x+"º período")+'</option>').join("")+(hasFree()?'<option value="usmle" '+(cp==="usmle"?"selected":"")+'>USMLE · UWorld</option>':"")+'<option value="all" '+(cp==="all"?"selected":"")+'>'+(en?"All terms":"Todos os períodos")+'</option></select></label>':"";
   const standard=cp==="usmle"?"":'<div class="seg" role="group" aria-label="Padrão">'+["ufpr","usmle","all","banco","tudo"].map(x=>'<button type="button" data-std="'+x+'" aria-pressed="'+(st===x)+'">'+tr("std_"+x)+'</button>').join("")+'</div>';
   const selectors=S.view==="stats"?"":'<label class="sel"><span class="lab">'+(isUSMLE?(en?"Discipline":"Disciplina"):tr("discipline"))+'</span><select id="selDisc" aria-label="'+(isUSMLE?(en?"Discipline":"Disciplina"):tr("discipline"))+'" style="box-shadow:inset 4px 0 0 '+discColor(d)+'">'+(dOpts||'<option>—</option>')+'</select></label>'+
-    (isUSMLE?'<label class="sel"><span class="lab">'+(en?"Topic":"Tema")+'</span><select id="selTopic" aria-label="'+(en?"Topic":"Tema")+'"><option value="" '+(!set().sub?"selected":"")+'>'+(en?"All topics":"Todos os temas")+'</option>'+themeOpts+'</select></label>':'<div class="sel"><button type="button" class="selbtn" id="selTopic" data-act="topicPick" aria-haspopup="dialog" aria-label="'+tr("topic")+'">'+esc(t?nm(t):"—")+'</button></div>');
+    (isUSMLE?'<label class="sel"><span class="lab">'+(en?"Topic":"Tema")+'</span><select id="selTopic" aria-label="'+(en?"Topic":"Tema")+'"><option value="" '+(!set().sub?"selected":"")+'>'+(en?"All topics":"Todos os temas")+'</option>'+themeOpts+'</select></label>':'<div class="sel"><button type="button" class="selbtn" id="selTopic" data-act="topicPick" aria-haspopup="dialog" aria-label="'+tr("topic")+': '+esc(t?nm(t):"—")+'">'+esc(t?nm(t):"—")+'</button></div>');
   $("#ctx").innerHTML=perSel+selectors+standard;
   const sp=$("#selPer"); if(sp) sp.onchange=e=>{ const v=e.target.value; if(v==="usmle"&&cp!=="usmle") return setMode("steps"); if(cp==="usmle"&&v!=="usmle"){ set().topicS=set().topic; set().std=set().stdP&&set().stdP!=="usmle"?set().stdP:"ufpr"; if(set().discP) set().disc=set().discP; set().topic=set().topicP||null; } set().per=(v==="all"||v==="usmle")?v:+v; if(v==="usmle"){ set().std="usmle"; set().disc=allDiscs().find(x=>x.id==="usmle")?.id||set().disc; set().topic=null; set().sub=""; } else { set().sub=""; if(!discs().some(x=>x.id===set().disc)){ set().disc=discs()[0]?.id||null; set().topic=null; } } S.session=null; S.fcDeck=null; S.setup=null; saveProg(); render(); };
   if(S.view==="stats") return;
@@ -2006,7 +2006,7 @@ function pickRow(act,val,label,a,{cur,lesson,dis,sub,wt}={}){ a=a||{n:0,seen:0,o
     <span class="pm">${lesson?`<span class="pl" title="${en?"Lesson":"Lição"}">${ICONS_L}</span>`:""}${a.due?`<span class="pd" title="${en?"Due today":"Revisões hoje"}">${a.due}</span>`:""}${pct!=null?`<span class="pp ${pc}">${pct}%</span>`:""}</span></button>`; }
 const ICONS_L='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
 function pickSheet(title, body, n){ const en=set().lang==="en";
-  openSheet(`<div class="ptop"><h2 style="margin:0">${title}</h2>${n>7?`<input type="search" id="pickQ" class="psearch" placeholder="${en?"Search topic…":"Buscar tema…"}" autocomplete="off">`:""}</div><div class="plist">${body}</div><p class="empty" id="pickNone" hidden>${en?"Nothing found.":"Nada encontrado."}</p>`, sh=>{
+  openSheet(`<div class="ptop"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${title}</h2><button type="button" class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div>${n>7?`<input type="search" id="pickQ" class="psearch" placeholder="${en?"Search topic…":"Buscar tema…"}" autocomplete="off">`:""}</div><div class="plist">${body}</div><p class="empty" id="pickNone" hidden>${en?"Nothing found.":"Nada encontrado."}</p>`, sh=>{
     const c=sh.querySelector(".prow.cur"); if(c) setTimeout(()=>c.scrollIntoView({block:"center"}),30);
     const qi=sh.querySelector("#pickQ"); if(!qi) return;
     qi.oninput=()=>{ const v=qi.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); let any=false;
@@ -2127,7 +2127,7 @@ function heroHTML(qs){
       <div class="track"><i class="ok" style="width:${qs.length?100*ok.length/qs.length:0}%"></i><i class="bad" style="width:${qs.length?100*(seen.length-ok.length)/qs.length:0}%"></i></div></div></div>`; }
   const xs=examReadiness(), x=xs[0]; if(!x) return `<div class="hero"><div class="eyebrow">${T2("Próxima prova","Next exam")}</div><p class="lede" style="margin:6px 0 0">${T2("Nenhuma prova com data neste período.","No dated exam in this term.")}</p></div>`;
   return `<div class="hero" style="--dc:${discColor(x.d)}"><div class="eyebrow">${ddot(x.d)}${T2("Próxima prova","Next exam")}</div>
-    <div class="hrow"><div class="big">${x.days}</div><div class="hl"><b>${esc(nm(x.d))}</b><small>${esc(nm(x.ex))} · ${T2(x.days===1?"dia":"dias",x.days===1?"day":"days")}</small></div></div>
+    <div class="hrow"><div class="big">${x.days}</div><div class="hl"><b>${esc(nm(x.d))}</b><small>${esc(nm(x.ex))} · ${T2(x.days===1?"falta 1 dia":`faltam ${x.days} dias`,x.days===1?"1 day left":`${x.days} days left`)}</small></div></div>
     ${x.e3?`<div class="hbar"><div class="row" style="justify-content:space-between"><span>★★★ ${x.e3s}/${x.e3} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(x.e3o,x.e3s)}</b></span></div>
       <div class="track"><i class="ok" style="width:${100*x.e3o/x.e3}%"></i><i class="bad" style="width:${100*(x.e3s-x.e3o)/x.e3}%"></i></div></div>`:""}
     <div class="row" style="justify-content:space-between;margin-top:10px;gap:8px"><span class="hsm">${T2("Prova toda","Whole exam")}: ${x.seen}/${x.n} · ${pct(x.ok,x.seen)}${x.unseen?` · ${T2("meta","goal")} ${x.meta}/${T2("dia","day")}`:""}</span>
@@ -2139,7 +2139,7 @@ function contTarget(){ const s=S.session;
     return {act:"contSession",b:T2("Continuar","Resume")+` · ${T2("questão","question")} ${Math.min(s.i+1,s.items.length)} ${T2("de","of")} ${s.items.length}`,s:d0?nm(d0)+(t0?" · "+nm(t0):""):""}; }
   const P=tutorPlan(); if(P&&tutorFresh(P)){ const sm=tutorSum(P); const i=(P.blocks||[]).findIndex((b,i)=>!sm.pr[i].done&&tbVis(b)&&((b.type==="lesson"&&S.lessons.get(b.lesson))||(b.type!=="lesson"&&b.type!=="task"&&tbIds(b).length)));
     if(i>=0){ const b=P.blocks[i]; return {act:b.type==="lesson"?"tutorLesson":"tutorBlock",i,b:T2("Continuar plano do Tutor","Continue tutor plan"),s:`${i+1}/${sm.total} · ${b.title||""}${b.min?` · ~${b.min} min`:""}`}; } }
-  const due=dueQs().length; if(due) return {act:"startReview",b:T2("Revisões de hoje","Today's reviews"),s:`${due} ${T2("questões","questions")} · ${esc(scopeLabel())}`};
+  const due=dueQs().length; if(due) return {act:"startReview",b:T2("Revisões de hoje","Today's reviews"),s:`${plur(due,T2("questão","question"),T2("questões","questions"))} · ${esc(scopeLabel())}`};
   return {act:"quick",mode:"study",b:T2("Estudar agora","Study now"),s:`${T2("10 questões","10 questions")} · ${esc(nm(curTopic()))}`}; }
 /* ---------- PRÓXIMA AÇÃO (recomendação única da Início) ----------
    Junta os sinais que antes ficavam espalhados (sessão aberta, plano do Tutor, prova próxima, revisões vencidas,
@@ -2149,7 +2149,7 @@ function recCands(){ const C=[], c0=contTarget(), steps=curMode()==="steps";
   if(c0.act==="contSession"||c0.act==="tutorLesson"||c0.act==="tutorBlock") C.push(Object.assign({sc:c0.act==="contSession"?1000:300,why:c0.act==="contSession"?T2("sessão em andamento","session in progress"):T2("plano de hoje do Tutor","today's tutor plan")},c0));
   if(!steps){ const x=examReadiness()[0]; if(x&&x.e3&&x.days<=14&&(x.e3s<x.e3||x.e3o<x.e3s))
     C.push({sc:200+(14-x.days)*10, act:"examEssentials", d:x.d.id, ex:x.ex.id, b:(x.e3s<x.e3?T2("Trilha ★★★","★★★ track"):T2("Erros da trilha ★★★","★★★ misses"))+" · "+nm(x.d), s:`${x.e3s}/${x.e3} ${T2("feitas","done")}`, why:`${nm(x.ex)} ${T2("em","in")} ${x.days} ${T2(x.days===1?"dia":"dias",x.days===1?"day":"days")}`}); }
-  const due=dueQs().length; if(due) C.push({sc:100+Math.min(due,50)*2, act:"startReview", b:T2("Revisões de hoje","Today's reviews"), s:`${due} ${T2("questões","questions")} · ${scopeLabel()}`, why:T2("vencidas na revisão espaçada","due for spaced review")});
+  const due=dueQs().length; if(due) C.push({sc:100+Math.min(due,50)*2, act:"startReview", b:T2("Revisões de hoje","Today's reviews"), s:`${plur(due,T2("questão","question"),T2("questões","questions"))} · ${scopeLabel()}`, why:T2("vencidas na revisão espaçada","due for spaced review")});
   const bad=modeQs().filter(q=>status(q.id)==="bad").length; if(bad) C.push({sc:80+Math.min(bad,30)*2, act:"dashErrors", b:T2("Refazer erros","Redo misses"), s:`${bad} ${T2(bad===1?"questão errada":"questões erradas",bad===1?"missed question":"missed questions")}`, why:T2("errou e ainda não acertou","missed and not yet fixed")});
   try{ const X=cxState(), r=X&&cxRank()[0], st=r&&X.M.get(r.id); if(st&&st.status==="fraco") C.push({sc:90+Math.round((1-(st.m||0))*60), act:"cxTrain", c:r.id, b:T2("Treinar","Train")+" · "+X.G.N.get(r.id).n, s:`${T2("domínio","mastery")} ${cxPct(st)}`, why:T2("competência mais fraca","weakest competency")}); }catch(_){}
   if(c0.act==="quick") C.push(Object.assign({sc:50,why:T2("questões novas do tema","new questions in this topic")},c0)); else C.push({sc:40,act:"quick",mode:"study",b:T2("Questões novas","New questions"),s:`10 · ${nm(curTopic())}`,why:T2("questões novas do tema","new questions in this topic")});
@@ -2193,10 +2193,10 @@ function topicCardHTML(){ const d=curDisc(), t=curTopic(); if(!d||!t) return "";
      <button class="sc" data-nav="cards"><span class="ic">${ICONS.cards}</span><span class="tx"><b>${tr("fcStart")}</b><small>${tr("scFcD")}</small></span><span class="go">${CHEV}</span></button></div></div>`; }
 function sourcesHTML(){ const steps=curMode()==="steps"; const ps=[...S.qs.values()].filter(perOk);
   if(steps){ const n=ps.filter(q=>q.standard==="usmle").length;
-    return `<div class="srcs"><div class="src"><b>UWorld</b><span>${n} ${T2("questões","questions")} · ${discs().reduce((s,d)=>s+(d.topics||[]).length,0)} ${T2("sistemas","systems")}</span></div>
+    return `<div class="srcs"><div class="src"><b>UWorld</b><span>${plur(n,T2("questão","question"),T2("questões","questions"))} · ${plur(discs().reduce((s,d)=>s+(d.topics||[]).length,0),T2("sistema","system"),T2("sistemas","systems"))}</span></div>
       <div class="src off"><b>NBME / UWSA</b><span>${T2("simulados: em breve","practice exams: soon")}</span></div></div>`; }
   const c={ufpr:0,usmle:0,banco:0}; for(const q of ps) if(c[q.standard]!=null) c[q.standard]++; const em=discs().reduce((s,d)=>s+(d.topics||[]).filter(t=>(t.links||[]).length).length,0);
-  const b=(std,lab,n)=>`<button type="button" class="src${set().std===std?" on":""}" data-std="${std}"><b>${lab}</b><span>${n} ${T2("questões","questions")}</span></button>`;
+  const b=(std,lab,n)=>`<button type="button" class="src${set().std===std?" on":""}" data-std="${std}"><b>${lab}</b><span>${plur(n,T2("questão","question"),T2("questões","questions"))}</span></button>`;
   return `<div class="srcs">${b("ufpr","UFPR",c.ufpr)}${b("banco","Banco MED",c.banco)}${b("all","UFPR + USMLE",c.ufpr+c.usmle)}${b("tudo",T2("Tudo","All"),c.ufpr+c.usmle+c.banco)}
     <div class="src off"><b>EMED</b><span>${em} ${T2(em===1?"tema com material":"temas com material",em===1?"topic with material":"topics with material")}</span></div></div>`; }
 function discListHTML(){ const steps=curMode()==="steps"; const cnt=new Map(); for(const q of S.qs.values()){ if(!stdOk(q)) continue; const k=steps?q.topic:q.discipline; cnt.set(k,(cnt.get(k)||0)+1); }
@@ -3858,7 +3858,7 @@ function bankPreview(id){
 /* ---------- SETTINGS ---------- */
 function openSettings(){
   const st=set();
-  openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("settings")}</h2><button class="btn small ghost" data-act="closeSheet">✕</button></div>
+  openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("settings")}</h2><button class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div>
    <div class="field"><span class="flabel">${tr("lang")}</span><div class="chips">${["pt","en"].map(x=>`<button type="button" class="chip" data-setl="${x}" aria-pressed="${st.lang===x}">${x==="pt"?"Português":"English"}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${tr("theme")}</span><div class="chips">${[["sys",tr("tSys")],["light",tr("tLight")],["dark",tr("tDark")]].map(([k,l])=>`<button type="button" class="chip" data-sett="${k}" aria-pressed="${st.theme===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${T2("Fundo da lição","Lesson background")}</span><div class="chips">${[["sepia",T2("Sépia","Sepia")],["light",T2("Claro","Light")],["dark",T2("Escuro","Dark")],["off",T2("Seguir o tema","Follow theme")]].map(([k,l])=>`<button type="button" class="chip" data-setll="${k}" aria-pressed="${lessonBg()===k}">${l}</button>`).join("")}</div></div>
@@ -4122,8 +4122,8 @@ function srRefresh(chips){
   clearTimeout(srRefresh.rt); if(R.nq+R.nl) srRefresh.rt=setTimeout(()=>{ const t=s.text.trim(); if(t.length<3) return; const r=(set().srecent||[]).filter(x=>x.toLowerCase()!==t.toLowerCase()); r.unshift(t); set().srecent=r.slice(0,8); saveProg(); },1500);
 }
 function srEmptyHTML(){
-  const rec=set().srecent||[]; const idx=IDX;
-  return `<div class="panel" style="display:flex;flex-direction:column;gap:10px"><p class="lede" style="margin:0">${T2("Busca em","Searching")} <b>${idx.qs.length}</b> ${T2("questões e","questions and")} <b>${new Set(idx.ls.map(x=>x.l)).size}</b> ${T2("lições, sem internet. Ignora acentos, perdoa erro de digitação e entende siglas (TEP, BNM, DPOC…).","lessons, offline. Ignores accents, forgives typos and understands acronyms.")}</p>
+  const rec=set().srecent||[]; const idx=IDX; const nL=new Set(idx.ls.map(x=>x.l)).size;
+  return `<div class="panel" style="display:flex;flex-direction:column;gap:10px"><p class="lede" style="margin:0">${T2("Busca em","Searching")} <b>${plur(idx.qs.length,T2("questão","question"),T2("questões","questions"))}</b> ${T2("e","and")} <b>${plur(nL,T2("lição","lesson"),T2("lições","lessons"))}</b>${T2(", sem internet. Ignora acentos, perdoa erro de digitação e entende siglas (TEP, BNM, DPOC…)."," offline. Ignores accents, forgives typos and understands acronyms.")}</p>
    ${rec.length?`<div class="field"><span class="flabel">${T2("Recentes","Recent")}</span><div class="chips">${rec.map(r=>`<button type="button" class="chip" data-act="srRecent" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div></div>`:""}</div>`;
 }
 function srResultsHTML(R){
@@ -4211,7 +4211,15 @@ function lfPos(){ const b=document.getElementById("lfBar"), art=lfTarget(); if(!
   const cx=Math.min(Math.max(box.left+box.width/2,w/2+8),vw-w/2-8); b.style.left=Math.round(cx)+"px";
   const pill=LF.where==="page"?document.getElementById("lreadBar"):LF.where==="pane"?art.closest(".qlesson")?.querySelector(".lprBar"):null, pb=pill?Math.round(pill.getBoundingClientRect().bottom)+6:0;
   b.style.top=Math.round(Math.max(8+(window.visualViewport?.offsetTop||0),hb+8,pb,LF.where==="page"?0:Math.min(box.top+8,innerHeight-80)))+"px"; }
-function lfOpen(el){ LF.where=lfWhere(el); const art=lfTarget(); if(!art) return toast(T2("Abra uma lição para buscar","Open a lesson to search"));
+function closeLessonPopovers(except){
+  if(except!=="sg") sgClose();
+  if(except!=="lf") lfClose();
+  document.querySelectorAll("details.qfsd[open]").forEach(d=>{ if(d!==except) d.open=false; });
+}
+document.addEventListener("toggle",e=>{ const d=e.target; if(!d?.matches?.("details.qfsd")||!d.open) return; closeLessonPopovers(d);
+  const pop=d.querySelector(".qfs-in"); if(!pop) return; pop.style.left=""; pop.style.right="";
+  const rc=pop.getBoundingClientRect(); if(rc.left<8){ pop.style.right="auto"; pop.style.left="0"; } else if(rc.right>innerWidth-8){ pop.style.left="auto"; pop.style.right="0"; } },true);
+function lfOpen(el){ closeLessonPopovers("lf"); LF.where=lfWhere(el); const art=lfTarget(); if(!art) return toast(T2("Abra uma lição para buscar","Open a lesson to search"));
   let b=document.getElementById("lfBar");
   if(!b){ b=document.createElement("div"); b.id="lfBar"; b.setAttribute("role","search");
     b.innerHTML=`<span class="lfi" aria-hidden="true">🔍</span><input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T2("Buscar na lição","Find in lesson")}" aria-label="${T2("Buscar na lição","Find in lesson")}"><span class="lfc mono" aria-live="polite"></span><button type="button" class="btn small ghost" data-act="lfPrev" title="${T2("Anterior (Shift+Enter)","Previous (Shift+Enter)")}" aria-label="${T2("Anterior","Previous")}">▲</button><button type="button" class="btn small ghost" data-act="lfNext" title="${T2("Próxima (Enter)","Next (Enter)")}" aria-label="${T2("Próxima","Next")}">▼</button><button type="button" class="btn small ghost" data-act="lfClose" title="${T2("Fechar (Esc)","Close (Esc)")}" aria-label="${T2("Fechar busca","Close search")}">✕</button>`;
@@ -4258,7 +4266,7 @@ function sgCollect(art){ if(!art) return null; const txt=sgText(art), key=txt.le
   for(const [t,n] of cnt){ const d=sgDict(t,disc), o=own.get(t); const def=o||d; if(def) items.push({t,n,def,alt:o&&d&&!nz(d).includes(nz(o).trim())&&!nz(o).includes(nz(d.split(/[(:]/)[0]).trim())?d:null}); else if(n>=2||/\d/.test(t)===false) none.push(t); }
   items.sort((a,b)=>a.t.localeCompare(b.t,"pt")); none.sort();
   const map=new Map(items.map(x=>[x.t,x])); const r={key,items,none,map}; SG.cache.set(art,r); return r; }
-function sgOpen(el){ const art=sgArtOf(el)||$("#layer .lsh-b .lesson")||$("#view .lesson"); if(!art) return toast(T2("Abra uma lição","Open a lesson")); SG.art=art; const R=sgCollect(art);
+function sgOpen(el){ closeLessonPopovers("sg"); const art=sgArtOf(el)||$("#layer .lsh-b .lesson")||$("#view .lesson"); if(!art) return toast(T2("Abra uma lição","Open a lesson")); SG.art=art; const R=sgCollect(art);
   let p=document.getElementById("sgPanel"); if(!p){ p=document.createElement("div"); p.id="sgPanel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label",T2("Siglas desta lição","Abbreviations in this lesson")); document.body.appendChild(p); }
   const li=x=>`<li data-t="${esc(x.t)}"><b>${esc(x.t)}</b><span>${esc(x.def)}${x.alt?`<small class="sg-alt">${T2("No dicionário","Dictionary")}: ${esc(x.alt)}</small>`:""}</span><button type="button" class="btn small ghost" data-act="sgFind" data-t="${esc(x.t)}" title="${T2("Achar na lição","Find in lesson")}" aria-label="${T2("Achar","Find")} ${esc(x.t)}">🔍</button></li>`;
   p.innerHTML=`<div class="sg-h"><b>🔤 ${T2("Siglas desta lição","Abbreviations")}</b><span class="mono sg-n">${R.items.length}</span><button type="button" class="btn small ghost" data-act="sgClose" aria-label="${T2("Fechar","Close")}">✕</button></div>
@@ -4685,6 +4693,7 @@ document.addEventListener("change", e=>{
   const ci=e.target.closest("[data-pinc]"); if(ci){ const P=PL(); if(ci.checked) delete P.hide[ci.dataset.pinc]; else P.hide[ci.dataset.pinc]=1; saveProg(); render(); }
 });
 document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && S.view==="search" && !$("#layer").innerHTML && !(e.target.matches?.("input[type=search],input[type=text]")&&e.target.value)){ e.preventDefault(); const b=document.querySelector('[data-act="srClose"]'); if(b) b.click(); return; }
   if(e.target.closest("input,textarea,select,[contenteditable='true']")||e.ctrlKey||e.metaKey||e.altKey) return;
   if(e.key==="Escape" && $("#layer").innerHTML){ closeSheet(); return; }
   if(e.key==="Escape" && document.body.classList.contains("lpfull")){ S.lpFull=false; S.lpRead=false; render(); return; }
@@ -4893,7 +4902,7 @@ async function signOut(){ try{ await SB.auth.signOut(); }catch(e){} S.uid=null; 
 
 /* import / export packs */
 function openImport(){
-  openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("importJ")}</h2><button class="btn small ghost" data-act="closeSheet">✕</button></div>
+  openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("importJ")}</h2><button class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div>
    <p class="lede">${set().lang==="en"?"Choose a .json content pack sent by Claude, or paste its content.":"Escolha o pacote .json enviado pelo Claude, ou cole o conteúdo."}</p>
    <div class="field"><label for="impFile">${set().lang==="en"?"File":"Arquivo"}</label><input id="impFile" type="file" accept="application/json,.json"></div>
    <div class="field"><label for="impTxt">JSON</label><textarea id="impTxt" placeholder="${tr("importPh")}"></textarea></div>

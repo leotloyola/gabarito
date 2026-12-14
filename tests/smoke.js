@@ -541,7 +541,7 @@ function fixture(){
       await p.click('[data-act="srStudy"][data-n="20"]'); const ss=await p.evaluate(()=>({from:S.session.from,v:S.view,n:S.session.items.length,pri:S.session.items.map(it=>S.qs.get(it.id).pri)}));
       if(ss.from!=="search"||ss.v!=="study"||ss.n!==20||ss.pri.some((x,i)=>i&&x>ss.pri[i-1])) throw new Error("simulado da busca: "+JSON.stringify(ss));
       await p.click('[data-act="exit"]'); if(await p.evaluate(()=>S.view)!=="search") throw new Error("sair não voltou à busca");
-      await p.keyboard.press("Escape"); await p.click('[data-act="srClose"]');
+      await p.keyboard.press("Escape"); await p.waitForTimeout(100); if(await p.evaluate(()=>S.view)==="search") throw new Error("Esc não fechou a busca");
       await p.evaluate(()=>{ S.session=null; go("home"); }); await p.keyboard.press("/"); await p.waitForSelector("#srQ");
       await p.evaluate(()=>{ S.srch.text=""; go("home"); }); });
     await step("settings sheet", async()=>{ await p.evaluate(()=>{ S.session=null; go("home"); }); await p.click("#btnSettings"); await p.goBack(); });

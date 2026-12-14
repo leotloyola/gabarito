@@ -95,6 +95,7 @@ body.toplsn-on .sync{display:none}
 .sel .lab{position:absolute;left:-9999px}
 .sel.per{flex:0 1 auto;max-width:170px}
 .selbtn{font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);background:var(--surface);border:0;box-shadow:var(--shadow),0 0 0 1px var(--hair);border-radius:999px;padding:9px 32px 9px 14px;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+@media (max-width:599px){.ctx{gap:6px;padding-bottom:8px}.sel select,.selbtn{font-size:12.5px;padding:7px 28px 7px 12px}.sel::after{right:11px}}
 .ptop{display:flex;flex-direction:column;gap:10px;position:sticky;top:-14px;background:var(--surface);padding-top:2px;z-index:1}
 .ptop h2{display:flex;align-items:center;gap:8px}
 .psearch{font:inherit;font-size:15px;width:100%;padding:10px 14px;border-radius:12px;border:0;box-shadow:0 0 0 1px var(--hair);background:var(--surface);color:var(--ink)}
@@ -578,6 +579,9 @@ details.adv summary::before{content:"+ ";} details.adv[open] summary::before{con
 .banner.old{background:var(--bad-soft);box-shadow:0 0 0 1px var(--bad-bar) inset;margin:12px 0}
 .tag.old{background:var(--bad-soft);color:var(--bad);box-shadow:0 0 0 1px var(--bad-bar) inset}
 .banner.info{background:var(--accent-soft);box-shadow:0 0 0 1px #99F6E4 inset}
+.seg .segn{font-size:.85em;font-weight:500;opacity:.55;margin-left:2px}
+/* celular sem caneta (14/12/2026) */
+html.nopen [data-act="annToggle"],html.nopen .ann-float,html.nopen #annHost,html.nopen .dspadb,html.nopen .dspad,html.nopen .annauto-row{display:none!important}
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border:0;box-shadow:0 -4px 24px rgba(0,0,0,.04);display:grid;grid-template-columns:repeat(8,1fr);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 nav.tabs button{border:0;background:none;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:500;letter-spacing:.01em;color:var(--subtle);cursor:pointer;position:relative;transition:color .15s ease}
@@ -624,6 +628,15 @@ details.qmore[open]>summary{background:var(--pill)}.qmore-in{display:flex;gap:6p
 @media (max-width:380px){ .kpi{padding:14px 10px 12px} .kpi .v{font-size:22px} .big{font-size:40px} .due{padding:18px 16px} }
 /* menu lateral recolhível (>=960px) */
 nav.tabs button.navtog{display:none}
+/* menu lateral do PC em 3 grupos (14/12/2026): Estudar · Planejar · Acervo */
+nav.tabs .tgrp{display:none}
+@media (min-width:960px){
+  nav.tabs .tgrp{display:block;padding:14px 14px 4px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle)}
+  nav.tabs .tgrp[data-g="0"]{padding-top:0;order:0} nav.tabs [data-nav="home"]{order:1} nav.tabs [data-nav="study"]{order:2} nav.tabs [data-nav="review"]{order:3}
+  nav.tabs .tgrp[data-g="1"]{order:4} nav.tabs [data-nav="tutor"]{order:5} nav.tabs [data-nav="plan"]{order:6} nav.tabs [data-nav="mapa"]{order:7}
+  nav.tabs .tgrp[data-g="2"]{order:8} nav.tabs [data-nav="bank"]{order:9} nav.tabs [data-nav="stats"]{order:10} nav.tabs .navtog{order:11}
+  body.navc nav.tabs .tgrp{font-size:0;padding:6px 10px;margin:4px 0;border-top:1px solid var(--hair)} body.navc nav.tabs .tgrp[data-g="0"]{border:0;margin:0;padding:0}
+}
 nav.tabs button .tl{display:none}
 @media (min-width:960px){ nav.tabs button .tl{display:inline} nav.tabs button .ts{display:none} }
 @media (min-width:960px){
@@ -765,7 +778,7 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 .ltoc .ltemas button[disabled]{opacity:.45;cursor:default}
 @media (min-width:1150px){ .ltoc .ltemas{border-bottom:1px solid var(--hair);border-radius:0;padding-bottom:10px} .ltoc .ltemas summary::after{content:" ▾";font-size:10px} .ltoc .ltemas:not([open]) summary::after{content:" ▸"} }
 /* índice recolhido (gab.tocoff): some a caixa/coluna e o texto ocupa a largura toda */
-html.toc-off .ltoc{display:none}
+@media (min-width:1150px){html.toc-off .ltoc{display:none}}
 html.toc-off .lwrap>.gdrag{display:none!important}
 .ltoc .tochide{display:none}
 /* tamanho da letra da lição (Léo, 29/11): --lfs multiplica o --fs só dentro da lição */
@@ -1577,7 +1590,9 @@ function annCount(owner){ return annKeys(owner).reduce((n,k)=>n+annotationStroke
    Só a caneta escreve; dedo e mouse rolam, tocam links e passam a questão. No PC (sem caneta) segue o botão ✍ Anotar.
    Anotar a questão (✍ na questão) tem prioridade; ao concluir, volta para a lição. Desliga em Ajustes (por aparelho). */
 const ANN_TAB_Q=matchMedia("(pointer:coarse) and (min-width:600px)");
-function annAutoOn(){ if(annPref("auto","0")!=="1") return false; /* 23/11/2026: padrão desligado — o Léo prefere o botão ✍ */ if(ANN.pen||ANN_TAB_Q.matches) return true; return annPref("pen","0")==="1"; }
+// 14/12/2026: no celular não há caneta (o Léo não usa); celular = toque e menor lado da tela < 600 px, vale nas duas orientações
+const PHONE=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600; if(PHONE) document.documentElement.classList.add("nopen");
+function annAutoOn(){ if(PHONE||annPref("auto","0")!=="1") return false; /* 23/11/2026: padrão desligado — o Léo prefere o botão ✍ */ if(ANN.pen||ANN_TAB_Q.matches) return true; return annPref("pen","0")==="1"; }
 /* 22/11/2026: a questão também fica sempre anotável, e na tela dividida as duas colunas ficam abertas juntas;
    a caneta que encosta numa coluna a torna a ativa (barra e ferramenta daquela coluna). */
 function annIsAuto(owner){ return !!owner&&annAutoOn(); }
@@ -1971,7 +1986,7 @@ function renderTabs(){
   const due = dueQs().length; renderSide();
   // celular: 4 fixos (Início, Questões, Revisar, Tutor) + "Mais"; tablet/computador (menu lateral): todos
   const XTRA=["mapa","plan","stats","bank"], curX=!tuOn()&&XTRA.includes(S.view);
-  $("#tabs").innerHTML = ["home","tutor","mapa","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&S.view==="cards")||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
+  $("#tabs").innerHTML = ["home","tutor","mapa","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&S.view==="cards")||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+[T2("Estudar","Study"),T2("Planejar","Plan"),T2("Acervo","Library")].map((g,i)=>`<span class="tgrp" data-g="${i}" aria-hidden="true">${g}</span>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
 }
 function openNavMore(){ const X=["mapa","plan","stats","bank"];
   openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T2("Mais","More")}</h2><button type="button" class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div><div class="plist">${X.map(v=>`<button type="button" class="prow navx" data-nav="${v}" ${S.view===v?'aria-current="page"':""}><span class="navx-ic">${ICONS[v]}</span><span>${tr(v)}</span></button>`).join("")}</div>`); }
@@ -2275,7 +2290,8 @@ function vStudy(v){
   const chip=(k,val,label)=>`<button type="button" class="chip" data-su="${k}" data-val="${val}" aria-pressed="${String(su[k])===String(val)}">${label}</button>`;
   const hasFull=!!fullExamsHTML(); const hasL=!!(curDisc()?.topics||[]).length; const tab=(hasFull&&S.studyTab==="full")?"full":(hasL&&S.studyTab==="lessons")?"lessons":"build";
   const hasGen=ctxQs().some(q=>q.origin==="generated");
-  const segS=(hasFull||hasL)?`<div class="seg" role="group" style="align-self:flex-start"><button type="button" data-act="studyTab" data-val="build" aria-pressed="${tab==="build"}">${T2("Sessão","Session")}</button>${hasFull?`<button type="button" data-act="studyTab" data-val="full" aria-pressed="${tab==="full"}">${T2("Provas","Exams")}</button>`:""}${hasL?`<button type="button" data-act="studyTab" data-val="lessons" aria-pressed="${tab==="lessons"}">${T2("Lições","Lessons")}</button>`:""}</div>`:"";
+  const cd0=curDisc(), nFull=hasFull&&cd0?fullExams(cd0.id).length:0, nLs=hasL&&cd0?lessonsOf(cd0.id).length:0, segN=n=>n?` <span class="segn">${n}</span>`:""; // contadores nas abas (14/12/2026)
+  const segS=(hasFull||hasL)?`<div class="seg" role="group" style="align-self:flex-start"><button type="button" data-act="studyTab" data-val="build" aria-pressed="${tab==="build"}">${T2("Sessão","Session")}</button>${hasFull?`<button type="button" data-act="studyTab" data-val="full" aria-pressed="${tab==="full"}">${T2("Provas","Exams")}${segN(nFull)}</button>`:""}${hasL?`<button type="button" data-act="studyTab" data-val="lessons" aria-pressed="${tab==="lessons"}">${T2("Lições","Lessons")}${segN(nLs)}</button>`:""}</div>`:"";
   if(tab==="lessons"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Lições","Lessons")}</h1><p class="lede">${T2("Resumos de alto rendimento: o que cai na UFPR, pegadinhas, algoritmos e o que muda no USMLE.","High-yield summaries: what UFPR tests, traps, algorithms and USMLE notes.")}</p></div>${lessonsListHTML()}`; return; }
   if(tab==="full"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Provas na íntegra","Full past exams")}</h1></div>${fullExamsHTML()}`; return; }
   v.innerHTML = `
@@ -3223,7 +3239,7 @@ function topLsnSync(){ const el=document.getElementById("topLsn"), er=document.g
   const k=[o,op,!!l.mm,set().lang].join("|");
   if(el.dataset.k!==k||el.hidden){ el.dataset.k=k; el.hidden=false; er.hidden=false;
     if(host&&el.contains(host)) document.body.appendChild(host);
-    el.innerHTML=`<button type="button" class="btn small ${op?"primary":"ghost"}" data-act="annToggle" data-q="${esc(o)}" aria-pressed="${op}" title="${op?T2("Fechar a caneta","Close pen"):T2("Anotar com a caneta","Annotate with the pen")}" aria-label="${T2("Anotar","Annotate")}">✍</button><span class="tlann" id="topLsnAnn"></span>`;
+    el.innerHTML=`<button type="button" class="btn small ghost tlback" data-act="lessonBack" title="${T2("Voltar","Back")}" aria-label="${T2("Voltar","Back")}">←</button><button type="button" class="btn small ${op?"primary":"ghost"}" data-act="annToggle" data-q="${esc(o)}" aria-pressed="${op}" title="${op?T2("Fechar a caneta","Close pen"):T2("Anotar com a caneta","Annotate with the pen")}" aria-label="${T2("Anotar","Annotate")}">✍</button><span class="tlann" id="topLsnAnn"></span>`;
     er.innerHTML=`<span class="lbg"><button type="button" class="btn small ghost" data-act="tocPop" aria-label="${T2("Tópicos","Contents")}" title="${T2("Tópicos","Contents")}">☰</button>${lfsHTML()}${sgBtn()}<button type="button" class="btn small ghost" data-act="lfind" title="${T2("Buscar na lição (Ctrl+F)","Find in lesson (Ctrl+F)")}" aria-label="${T2("Buscar na lição","Find in lesson")}">🔍</button></span><span class="lbg">${l.mm?`<button type="button" class="btn small ghost" data-act="mmOpen" data-id="${esc(l.id)}" title="${T2("Mapa mental do tema","Topic mind map")}" aria-label="${T2("Mapa mental","Mind map")}">🧠</button>`:""}<button type="button" class="btn small ghost" data-act="lread" title="${T2("Modo leitura","Reading mode")}" aria-label="${T2("Modo leitura","Reading mode")}">📖</button></span>`; // 01/12: mesma ordem da barra única (✍ segue ao lado de "Gabarito.")
   }
   if(!host) return; const want=String(S.annId||"")===o&&!!host.firstElementChild, inl=document.getElementById("topLsnAnn"), wide=innerWidth>=760;
@@ -3239,7 +3255,7 @@ function lreadSet(on){ const sf=document.querySelector("#view .lwrap [data-ann-s
   annInit($("#view")); lfSync(); sgSync(); }
 try{ S.lread=localStorage.getItem("gab.lread")==="1"; }catch(_){}
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&lreadOn()&&!$("#layer").innerHTML&&!document.body.classList.contains("mp-on")){ e.preventDefault(); e.stopImmediatePropagation(); lreadSet(false); } },true);
-const WIDE_L=matchMedia("(min-width:1150px)"); WIDE_L.addEventListener?.("change",()=>{ try{ lreadBar(); }catch(_){} });
+const WIDE_L=matchMedia("(min-width:1150px)"); WIDE_L.addEventListener?.("change",()=>{ try{ lreadBar(); tocTogLbl(); }catch(_){} });
 const WIDE_Q=matchMedia("(min-width:1500px)");
 // lição ao lado da questão: a partir de 900 px (tablet). Aberta/fechada fica salva ("gab.lpane"); sem escolha salva,
 // abre sozinha só em tela ≥1500 px. No celular estreito a lição abre por cima (lessonSheet).
@@ -3341,7 +3357,7 @@ function lessonTemasHTML(art){ if(S.tuB!=null&&S.view==="lesson") return ""; con
     const at=on?`aria-current="true"`:pane?`data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}"`:`data-act="lessonGo" data-id="${esc(l.id)}"`;
     return `${head}<li${g!=null?` data-tg="${esc(gk)}"${gOpen?"":" hidden"}`:""}><button type="button" ${at} class="${on?"on":""}"${no?" disabled":""} title="${esc(l.title||nm)}"><span class="tn">${i+1}</span><span>${esc(nm)}</span>${(k=>k?`<span class="tqn" title="${T2(`${k} questões em provas UFPR (repetida conta em cada prova)`,`${k} UFPR exam questions (repeats count per exam)`)}">${k}q</span>`:"")(realW(l.discipline,l.topic))}${lsnRing(lsnCov(l.discipline,l.topic),"tr")}</button></li>`; }).join("");
   return `<details class="ltemas"${open?" open":""}><summary>${en?"Topics":"Temas"} · ${L.length}</summary><ol>${items}</ol></details>`; }
-function tocTogLbl(){ const b=$("#tocTog"); if(!b) return; const off=document.documentElement.classList.contains("toc-off"); b.hidden=false; b.setAttribute("aria-pressed",String(!off)); b.textContent="☰ "+T2("Tópicos","Contents"); b.title=off?T2("Mostrar tópicos","Show contents"):T2("Recolher tópicos","Hide contents"); }
+function tocTogLbl(){ const b=$("#tocTog"); if(!b) return; const off=document.documentElement.classList.contains("toc-off"); b.hidden=!WIDE_L.matches; /* 14/12/2026: tela estreita fica só com o ☰ da barra (e a faixa Tópicos · progresso) */ b.setAttribute("aria-pressed",String(!off)); b.textContent="☰ "+T2("Tópicos","Contents"); b.title=off?T2("Mostrar tópicos","Show contents"):T2("Recolher tópicos","Hide contents"); }
 /* ---------- PDF (download) ---------- */
 // Página A4 (px CSS); sem biblioteca: HTML → SVG/foreignObject → JPEG → PDF escrito à mão, com índice clicável e marcadores
 const PW=794, PH=1123, PCAP=PH-70-70-24, PSC=2.5;   // PSC: resolução do raster (2,5× ≈ 240 dpi)
@@ -3864,7 +3880,7 @@ function openSettings(){
    <div class="field"><span class="flabel">${T2("Fundo da lição","Lesson background")}</span><div class="chips">${[["sepia",T2("Sépia","Sepia")],["light",T2("Claro","Light")],["dark",T2("Escuro","Dark")],["off",T2("Seguir o tema","Follow theme")]].map(([k,l])=>`<button type="button" class="chip" data-setll="${k}" aria-pressed="${lessonBg()===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${tr("font")}</span><div class="chips">${[[0.92,"A−"],[1,"A"],[1.1,"A+"],[1.2,"A++"]].map(([k,l])=>`<button type="button" class="chip" data-setf="${k}" aria-pressed="${Number(st.fs)===k}">${l}</button>`).join("")}</div></div>
    <div class="toggle"><span>${set().lang==="en"?"Focus mode in sessions (hides menus)":"Modo foco nas sessões (esconde menus)"}</span><button type="button" class="switch" role="switch" data-act="toggleFocus" aria-checked="${st.focus!==false}" aria-label="Modo foco"></button></div>
-   <div class="toggle"><span>${T2("Lição e questão sempre prontas para a caneta (só a caneta escreve; o dedo rola, marca a alternativa e desliza)","Lessons and questions always ready for the pen (only the pen writes; finger scrolls, picks and swipes)")}</span><button type="button" class="switch" role="switch" data-act="toggleAnnAuto" aria-checked="${annPref("auto","0")==="1"}" aria-label="${T2("Lição sempre pronta para a caneta","Lessons always ready for the pen")}"></button></div>
+   <div class="toggle annauto-row"><span>${T2("Lição e questão sempre prontas para a caneta (só a caneta escreve; o dedo rola, marca a alternativa e desliza)","Lessons and questions always ready for the pen (only the pen writes; finger scrolls, picks and swipes)")}</span><button type="button" class="switch" role="switch" data-act="toggleAnnAuto" aria-checked="${annPref("auto","0")==="1"}" aria-label="${T2("Lição sempre pronta para a caneta","Lessons always ready for the pen")}"></button></div>
    <div class="row"><button class="btn small" data-act="penTest">🖊 ${T2("Testar S Pen","Test S Pen")}</button></div>
    <div class="box note"><h3>${tr("howAdd")}</h3>${tr("howAddTxt")}</div>
    ${SB&&S.uid?`<div class="row" style="justify-content:space-between"><span class="mono" style="font-size:12.5px;color:var(--muted)">${esc((window.__email)||"")}</span><button class="btn small" data-act="signOut">${set().lang==="en"?"Sign out":"Sair"}</button></div>`:""}
@@ -4524,6 +4540,7 @@ document.addEventListener("click", async e=>{
   if(act==="startSession"){ const pool=setupPool(S.setup); if(!pool.length) return; S.session=buildSession("study",pool,S.setup); return render(); }
   if(act==="startMarkedReview"){ const pool=markedQuestions(); if(!pool.length)return; S.session=buildSession("review",pool,Object.assign(defaultSetup(),{count:10})); return go("review"); }
   if(act==="markToggle"){ const id=a.dataset.q; markToggle(id); if($("#layer").innerHTML) bankPreview(id); else render(); return; }
+  if(act==="annToggle"&&PHONE) return;
   if(act==="annToggle"){ const id=a.dataset.q; if(annOpen(id)){ S.annOpen.delete(id); if(S.annId===id){ S.annId=[...S.annOpen].find(o=>document.querySelector('[data-ann-surface][data-owner="'+CSS.escape(o)+'"]'))||null; if(S.annId) S.annTool=annToolOf(S.annId); } } else { S.annOpen.add(id); S.annId=id; S.annTool=annToolOf(id); } annRefresh(id); return; }
   if(act==="penTest"){ return penTest(); }
   if(act==="annKeep"){ try{ localStorage.setItem("gab.ann.keep",annPref("keep","0")==="1"?"0":"1"); }catch(_){} annRefresh(S.annId); return; }
@@ -4805,7 +4822,7 @@ function vMapa(v){ const X=cxState();
      <p class="lede">${T2("Cada resposta conta para as competências da questão e, com peso menor, para os pré-requisitos delas. Um erro em uma disciplina passa a ser cobrado nas outras fontes.","Each answer feeds the question's competencies and their prerequisites.")}</p></div>
    <div class="kpis cxk"><div class="kpi"><div class="v" style="color:var(--bad)">${cnt("fraco")}</div><div class="l">${T2("fracos","weak")}</div></div><div class="kpi"><div class="v">${cnt("instavel")}</div><div class="l">${T2("em construção","building")}</div></div><div class="kpi"><div class="v" style="color:var(--ok)">${cnt("dominado")}</div><div class="l">${T2("dominados","mastered")}</div></div></div>
    <div class="panel"><div class="eyebrow">${T2("Treinar agora","Train now")}</div>
-     ${top.length?top.map(r=>cxRowHTML(G,M,r.id)).join("")+(R.length>top.length?`<button class="btn small" data-act="cxMore">${T2("Ver mais","Show more")} (${Math.min(12,R.length)-top.length})</button>`:""):`<p class="lede" style="font-size:13.5px;margin:8px 0 0">${T2("Nada fraco por enquanto. Responda questões e o mapa se ajusta sozinho.","Nothing weak so far.")}</p>`}</div>
+     ${top.length?top.map(r=>cxRowHTML(G,M,r.id)).join("")+(R.length>top.length?`<button class="btn small" data-act="cxMore">${T2("Ver mais","Show more")} (${Math.min(12,R.length)-top.length})</button>`:""):`<p class="lede" style="font-size:13.5px;margin:8px 0 0">${T2("Nada fraco por enquanto. Responda questões e o mapa se ajusta sozinho.","Nothing weak so far.")}</p><button type="button" class="btn small primary" style="margin-top:10px" data-act="quick" data-mode="study">▶ ${T2("Fazer 10 questões do tema","Do 10 questions")}</button>`}</div>
    ${RR.length?`<div class="panel"><div class="eyebrow">${T2("Raízes suspeitas","Suspect roots")}</div><p class="cxr-m" style="margin:4px 0 8px">${T2("Bases que sustentam competências em que você está errando. Treinar a raiz costuma consertar vários de uma vez.","Foundations under concepts you are missing.")}</p>
      ${RR.map(r=>`<div class="cxrow"><div class="cxr-h"><button type="button" class="cxr-n" data-act="cxOpen" data-c="${esc(r.id)}">${esc(G.N.get(r.id).n)}</button><b class="cxr-p" style="--h:${cxHue(M.get(r.id).m)}">${cxPct(M.get(r.id))}</b></div>
         <div class="cxr-m">${T2("Sustenta","Supports")}: ${r.weak.map(k=>esc(G.N.get(k).n)).join("; ")}</div>

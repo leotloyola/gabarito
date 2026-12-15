@@ -606,7 +606,7 @@ function fixture(){
       if(r.w<960){ if(r.vis.join()!=="home,tutor,study,review,navMore") throw new Error("barra: "+r.vis.join());
         await p.click('[data-act="navMore"]'); await p.click('#layer [data-nav="plan"]'); await p.waitForTimeout(50);
         const v=await p.evaluate(()=>({v:S.view,open:!!document.querySelector("#layer").innerHTML,cur:document.querySelector('.tmore')?.getAttribute("aria-current")})); if(v.v!=="plan"||v.open||v.cur!=="page") throw new Error("Mais: "+JSON.stringify(v)); }
-      else if(r.vis.includes("navMore")||r.vis.length<8) throw new Error("menu lateral: "+r.vis.join());
+      else if(r.vis.includes("navMore")||r.vis.length<7||r.vis.includes("mapa")) throw new Error("menu lateral: "+r.vis.join());
       await p.evaluate(()=>go("home")); });
     await step("próxima ação na Início", async()=>{
       const r=await p.evaluate(()=>{ S.session=null; S.tuB=null; S.tutor={}; if(document.querySelector("#layer").innerHTML) closeSheetRaw(); delete set().setupPref; set().disc="da"; set().topic="t1"; go("home");

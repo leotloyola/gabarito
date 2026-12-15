@@ -1985,10 +1985,11 @@ function syncLabel(){ const d=$("#syncDot"), t=$("#syncTxt"); if(!d||!t) return;
 function renderTabs(){
   const due = dueQs().length; renderSide();
   // celular: 4 fixos (Início, Questões, Revisar, Tutor) + "Mais"; tablet/computador (menu lateral): todos
-  const XTRA=["mapa","plan","stats","bank"], curX=!tuOn()&&XTRA.includes(S.view);
-  $("#tabs").innerHTML = ["home","tutor","mapa","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&S.view==="cards")||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+[T2("Estudar","Study"),T2("Planejar","Plan"),T2("Acervo","Library")].map((g,i)=>`<span class="tgrp" data-g="${i}" aria-hidden="true">${g}</span>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
+  // 15/12/2026: Competências saiu do menu e virou a 3ª aba da Revisão (Questões | Flashcards | Competências)
+  const XTRA=["plan","stats","bank"], curX=!tuOn()&&XTRA.includes(S.view);
+  $("#tabs").innerHTML = ["home","tutor","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&(S.view==="cards"||S.view==="mapa"))||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+[T2("Estudar","Study"),T2("Planejar","Plan"),T2("Acervo","Library")].map((g,i)=>`<span class="tgrp" data-g="${i}" aria-hidden="true">${g}</span>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
 }
-function openNavMore(){ const X=["mapa","plan","stats","bank"];
+function openNavMore(){ const X=["plan","stats","bank"];
   openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T2("Mais","More")}</h2><button type="button" class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div><div class="plist">${X.map(v=>`<button type="button" class="prow navx" data-nav="${v}" ${S.view===v?'aria-current="page"':""}><span class="navx-ic">${ICONS[v]}</span><span>${tr(v)}</span></button>`).join("")}</div>`); }
 function renderCtx(){
   const cp=curPer(), root=curDisc(), isUSMLE=cp==="usmle"&&root?.id==="usmle";
@@ -2200,7 +2201,7 @@ function heatHTML(qs){ const steps=curMode()==="steps", agg=new Map();
     <div class="heat">${tiles}<i class="hfill" aria-hidden="true"></i></div><p class="hsm" style="margin:8px 2px 0">${steps?T2("Tamanho = nº de questões.","Size = number of questions."):T2("Tamanho = nº de questões ★★★ (peso na prova).","Size = ★★★ count (exam weight).")}</p></div>`; }
 function topicCardHTML(){ const d=curDisc(), t=curTopic(); if(!d||!t) return "";
   return `<div class="panel tcard"><div class="row" style="justify-content:space-between;gap:8px"><div><div class="eyebrow">${ddot(d)}${esc(nm(d))} · ${tr("std_"+set().std)}</div><b class="tct">${esc(nm(t))}</b></div>
-    <button class="btn small" data-act="topicPick">${T2("Trocar tema","Change topic")}</button></div>
+    </div>
     ${!t.pseudo?`<div class="row" style="margin-top:10px">${lessonOf(d.id,t.id)?lessonBtn(d.id,t.id):lessonReqBtn(d.id,t.id)}</div>${topicLinksHTML(t)}`:""}
     <div class="shortcuts" style="margin-top:12px">
      <button class="sc main" data-act="quick" data-mode="study"><span class="ic">${ICONS.study}</span><span class="tx"><b>${tr("continueStudy")}</b><small>${tr("scStudyD")}</small></span><span class="go">${CHEV}</span></button>
@@ -2864,7 +2865,7 @@ function radarHTML(){ const ds=discs().filter(d=>[...S.qs.values()].some(q=>q.di
      <span style="display:inline-flex;gap:6px;align-items:center"><i style="width:14px;border-top:1.5px dashed var(--warn)"></i>70%</span></div>
    <div style="display:grid;grid-template-columns:minmax(0,1fr);column-gap:20px" class="radar-leg">${leg}</div>
    <p class="lede" style="margin:8px 0 0;font-size:12px">${T2("Acerto · cobertura. Eixo tracejado = menos de 5 respondidas (pouco confiável). Toque num tema para estudá-lo.","Accuracy · coverage. Dashed axis = fewer than 5 answered. Tap a topic to study it.")}</p></div>`; }
-function revSeg(){ const fc=S.view==="cards"; return `<div class="seg" role="group" aria-label="${T2("Tipo de revisão","Review type")}" style="align-self:flex-start"><button type="button" data-nav="review" aria-pressed="${!fc}">${T2("Questões","Questions")}${dueQs().length?` · ${dueQs().length}`:""}</button><button type="button" data-nav="cards" aria-pressed="${fc}">Flashcards${dueCards().length?` · ${dueCards().length}`:""}</button></div>`; }
+function revSeg(){ const fc=S.view==="cards", cx=S.view==="mapa"; return `<div class="seg" role="group" aria-label="${T2("Tipo de revisão","Review type")}" style="align-self:flex-start"><button type="button" data-nav="review" aria-pressed="${!fc&&!cx}">${T2("Questões","Questions")}${dueQs().length?` · ${dueQs().length}`:""}</button><button type="button" data-nav="cards" aria-pressed="${fc}">Flashcards${dueCards().length?` · ${dueCards().length}`:""}</button><button type="button" data-nav="mapa" aria-pressed="${cx}">${T2("Competências","Competencies")}</button></div>`; }
 /* ---------- LIÇÕES ---------- */
 function lessonOf(dId,tId){ return S.lessons.get(`lesson:${dId}:${tId}`)||null; }
 /* tela dividida: tema anterior/próximo (ordem das aulas) troca juntos a lição e as questões */
@@ -4810,7 +4811,7 @@ function cxHomeHTML(){ const X=cxState(); if(!X) return ""; const R=cxRank().sli
     ${R.map(r=>{ const s=X.M.get(r.id); return `<div class="cxh-l"><span>${esc(X.G.N.get(r.id).n)}</span><b style="--h:${cxHue(s.m)}">${cxPct(s)}</b></div>`; }).join("")}
     <div class="plh-f">${T2("Treinar por competência, em todas as fontes","Train by competency across sources")}<span class="go">${CHEV}</span></div></button>`; }
 function vMapa(v){ const X=cxState();
-  if(!X){ v.innerHTML=`<div><div class="eyebrow">${T2("Mapa de competências","Competency map")}</div><h1>${T2("Competências","Competencies")}</h1></div><div class="panel"><h2>${T2("Ainda sem mapa","No map yet")}</h2><p class="lede">${T2("O mapa liga cada questão às competências que ela cobra. Ele aparece aqui depois da próxima sincronização do conteúdo.","The map appears after the next content sync.")}</p></div>`; return; }
+  if(!X){ v.innerHTML=`${revSeg()}<div><div class="eyebrow">${T2("Mapa de competências","Competency map")}</div><h1>${T2("Competências","Competencies")}</h1></div><div class="panel"><h2>${T2("Ainda sem mapa","No map yet")}</h2><p class="lede">${T2("O mapa liga cada questão às competências que ela cobra. Ele aparece aqui depois da próxima sincronização do conteúdo.","The map appears after the next content sync.")}</p></div>`; return; }
   const {G,M}=X, O=cxOpt(G), all=[...M.values()].filter(s=>O.av(s.id)>0), cnt=k=>all.filter(s=>s.status===k).length;
   const R=cxRank(), top=R.slice(0,S.cxMore?12:5), RR=CX.rootRank(G,M).filter(r=>O.av(r.id)>0).slice(0,4);
   const due=all.filter(s=>s.overdue&&s.status!=="fraco"&&s.status!=="novo").sort((a,b)=>a.due-b.due).slice(0,12);
@@ -4818,7 +4819,7 @@ function vMapa(v){ const X=cxState();
   const groups=Object.keys(G.groups).map(g=>({g,ids:[...G.N.values()].filter(c=>c.g===g&&O.av(c.id)>0&&show(M.get(c.id))).sort((a,b)=>(a.k==="base"?0:1)-(b.k==="base"?0:1)).map(c=>c.id)})).filter(x=>x.ids.length);
   let marked=0; for(const q of G.qc.keys()) if(S.qs.has(q)) marked++;
   const fb=(k,l)=>`<button type="button" class="chip" data-act="cxF" data-f="${k}" aria-pressed="${f===k}">${l}</button>`;
-  v.innerHTML=`<div><div class="eyebrow">${T2("Mapa de competências","Competency map")}</div><h1>${T2("Competências","Competencies")}</h1>
+  v.innerHTML=`${revSeg()}<div><div class="eyebrow">${T2("Mapa de competências","Competency map")}</div><h1>${T2("Competências","Competencies")}</h1>
      <p class="lede">${T2("Cada resposta conta para as competências da questão e, com peso menor, para os pré-requisitos delas. Um erro em uma disciplina passa a ser cobrado nas outras fontes.","Each answer feeds the question's competencies and their prerequisites.")}</p></div>
    <div class="kpis cxk"><div class="kpi"><div class="v" style="color:var(--bad)">${cnt("fraco")}</div><div class="l">${T2("fracos","weak")}</div></div><div class="kpi"><div class="v">${cnt("instavel")}</div><div class="l">${T2("em construção","building")}</div></div><div class="kpi"><div class="v" style="color:var(--ok)">${cnt("dominado")}</div><div class="l">${T2("dominados","mastered")}</div></div></div>
    <div class="panel"><div class="eyebrow">${T2("Treinar agora","Train now")}</div>

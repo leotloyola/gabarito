@@ -265,7 +265,7 @@ details.recmore>summary::after{content:" ▾"}details.recmore[open]>summary::aft
 .field textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .lpex{display:flex;flex-direction:column;gap:6px}
-.lpex .chip.lpz{opacity:.6;border-style:dashed}.lpex .chip.lpz[aria-pressed="true"]{opacity:.85}
+.lpex .chip.lpz,.pracp .chip.lpz{opacity:.6;border-style:dashed}.lpex .chip.lpz[aria-pressed="true"],.pracp .chip.lpz[aria-pressed="true"]{opacity:.85}
 .chip{border:0;background:var(--pill);color:var(--ink-2);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:500;transition:background .15s ease}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .chip[aria-pressed="true"] span{color:color-mix(in srgb,var(--surface) 70%,transparent)!important}
@@ -2304,8 +2304,9 @@ function openStepDate(){ const o=set().stepDate||STEP_DEF;
 
 /* ---------- STUDY: setup ---------- */
 // preparação da sessão: a última escolha (exceto o sub-bloco, que depende do tema) fica salva em settings.setupPref
-const SETUP_KEEP=["origin","filter","prio","order","count","shuffleO"];
-function defaultSetup(){ const b={mode:"study", sub:"", origin:"", filter:"open", prio:"all", order:"pri", count:10, shuffleQ:false, shuffleO:true}; const p=set().setupPref||{}; for(const k of SETUP_KEEP) if(p[k]!==undefined) b[k]=p[k]; return b; }
+// 15/12/2026: o mesmo painel "Praticar" no Estudar e na lição usa estas preferências (nextT = ao terminar, oferecer o próximo tema); a quantidade antiga da lição (lpN) vira count
+const SETUP_KEEP=["origin","filter","prio","order","count","shuffleO","nextT"];
+function defaultSetup(){ const b={mode:"study", sub:"", origin:"", filter:"open", prio:"all", order:"pri", count:10, shuffleQ:false, shuffleO:true, nextT:true}; const p=set().setupPref||{}; if(p.count===undefined&&[0,10,20].includes(set().lpN)) b.count=set().lpN; for(const k of SETUP_KEEP) if(p[k]!==undefined) b[k]=p[k]; return b; }
 function setupKeep(){ const su=S.setup; if(!su) return; const p={}; for(const k of SETUP_KEEP) p[k]=su[k]; set().setupPref=p; saveProg(); }
 // prioridade 1–3 (★ detalhe · ★★ importante · ★★★ essencial): incidência nas provas + importância clínica + USMLE (calculada no repositório de conteúdo)
 function priOf(q){ return q.pri||2; }
@@ -2319,38 +2320,18 @@ function setupPool(su){ return ctxQs().filter(q=>{
   const st=status(q.id); if(su.filter==="open"&&st!=="no") return false; if(su.filter==="wrong"&&st!=="bad") return false; if(su.filter==="marked"&&!isMarked(q.id)) return false; return true; }); }
 function vStudy(v){
   if(S.session && S.session.kind!=="review") return vPlayer(v);
-  const su = S.setup || (S.setup=defaultSetup()); const t=curTopic(); const pool=setupPool(su);
-  const chip=(k,val,label)=>`<button type="button" class="chip" data-su="${k}" data-val="${val}" aria-pressed="${String(su[k])===String(val)}">${label}</button>`;
+  const t=curTopic();
   const hasFull=!!fullExamsHTML(); const hasL=!!(curDisc()?.topics||[]).length; const tab=(hasFull&&S.studyTab==="full")?"full":(hasL&&S.studyTab==="lessons")?"lessons":"build";
-  const hasGen=ctxQs().some(q=>q.origin==="generated");
   const cd0=curDisc(), nFull=hasFull&&cd0?fullExams(cd0.id).length:0, nLs=hasL&&cd0?lessonsOf(cd0.id).length:0, segN=n=>n?` <span class="segn">${n}</span>`:""; // contadores nas abas (14/12/2026)
   const segS=(hasFull||hasL)?`<div class="seg" role="group" style="align-self:flex-start"><button type="button" data-act="studyTab" data-val="build" aria-pressed="${tab==="build"}">${T2("Sessão","Session")}</button>${hasFull?`<button type="button" data-act="studyTab" data-val="full" aria-pressed="${tab==="full"}">${T2("Provas","Exams")}${segN(nFull)}</button>`:""}${hasL?`<button type="button" data-act="studyTab" data-val="lessons" aria-pressed="${tab==="lessons"}">${T2("Lições","Lessons")}${segN(nLs)}</button>`:""}</div>`:"";
   if(tab==="lessons"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Lições","Lessons")}</h1><p class="lede">${T2("Resumos de alto rendimento: o que cai na UFPR, pegadinhas, algoritmos e o que muda no USMLE.","High-yield summaries: what UFPR tests, traps, algorithms and USMLE notes.")}</p></div>${lessonsListHTML()}`; return; }
   if(tab==="full"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Provas na íntegra","Full past exams")}</h1></div>${fullExamsHTML()}`; return; }
   v.innerHTML = `
    ${segS}
-   <div><div class="eyebrow">${esc(nm(t))}</div><h1>${tr("studySetup")}</h1></div>
+   <div><div class="eyebrow">${esc(nm(t))}</div><h1>${T2("Praticar","Practice")}</h1></div>
    ${t&&!t.pseudo?`<div class="row">${lessonOf(curDisc()?.id,t.id)?lessonBtn(curDisc().id,t.id,true):lessonReqBtn(curDisc()?.id,t.id,true)}</div>`:""}
    ${t&&!t.pseudo?topicLinksHTML(t):""}
-   <div class="panel" style="display:flex;flex-direction:column;gap:14px">
-    <div class="field"><span class="flabel">${T2("Quais questões?","Which questions?")}</span><div class="chips">${chip("filter","open",T2("Novas","New"))}${chip("filter","wrong",T2("Erradas","Wrong"))}${chip("filter","marked",T2("Marcadas","Marked"))}${chip("filter","all",T2("Todas","All"))}</div></div>
-    <div class="field"><span class="flabel">${T2("Quantas?","How many?")}</span><div class="chips">${[10,20].map(n=>chip("count",n,n)).join("")}${chip("count",0,T2("Todas","All"))}${[10,20,0].includes(Number(su.count))?"":chip("count",su.count,su.count)}</div></div>
-    <details class="adv"${S.advOpen?" open":""} ontoggle="S.advOpen=this.open"><summary>${T2("Mais filtros","More filters")}${(su.mode==="sim"||su.sub||su.origin||(su.prio&&su.prio!=="all")||su.order!=="pri"||!su.shuffleO)?` · <span style="color:var(--accent)">${T2("em uso","active")}</span>`:""}</summary>
-     <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
-    <div class="field"><span class="flabel">${tr("mode")}</span><div class="grid2">
-      <button type="button" class="chip" data-su="mode" data-val="study" aria-pressed="${su.mode==="study"}" style="text-align:left;border-radius:12px;padding:10px 12px"><b>${tr("mStudy")}</b><br><span style="color:var(--muted);font-size:12.5px">${tr("mStudyD")}</span></button>
-      <button type="button" class="chip" data-su="mode" data-val="sim" aria-pressed="${su.mode==="sim"}" style="text-align:left;border-radius:12px;padding:10px 12px"><b>${tr("mSim")}</b><br><span style="color:var(--muted);font-size:12.5px">${tr("mSimD")}</span></button></div></div>
-    <div class="field"><span class="flabel">${tr("sub")}</span><div class="sel" style="max-width:none"><button type="button" class="selbtn" id="suSub" data-act="subPick" aria-haspopup="dialog">${esc(su.sub?subName(su.sub):tr("allSubs"))}</button></div></div>
-    <div class="field"><span class="flabel">${tr("origin")}</span><div class="chips">${chip("origin","",tr("oAll"))}${chip("origin","real",tr("oReal"))}${chip("origin","authored",tr("oAuth"))}${hasGen?chip("origin","generated",tr("oGen")):""}</div></div>
-    ${set().std==="usmle"?"":`<div class="field"><span class="flabel">${T2("Prioridade","Priority")}</span><div class="chips">${chip("prio","all",T2("Todas","All"))}${chip("prio","2",T2("★★ ou mais","★★ and up"))}${chip("prio","3",T2("Só essenciais ★★★","Essentials only ★★★"))}</div></div>`}
-    <div class="field"><span class="flabel">${T2("Ordem","Order")}</span><div class="chips">${chip("order","pri",T2("Mais importantes primeiro","Most important first"))}${chip("order","seq",T2("Do banco","Bank order"))}${chip("order","rand",T2("Aleatória","Random"))}</div></div>
-    <div class="field"><span class="flabel">${T2("Outra quantidade","Other amount")}</span><div class="chips">${[5,40].map(n=>chip("count",n,n)).join("")}</div></div>
-      <div class="toggle"><span>${tr("shuffleO")}</span><button type="button" class="switch" role="switch" data-sw="shuffleO" aria-checked="${su.shuffleO}" aria-label="${tr("shuffleO")}"></button></div>
-     </div>
-    </details>
-    <div class="row" style="justify-content:space-between"><span class="mono" style="color:var(--muted);font-size:13px">${pool.length} ${tr("available")}</span>
-      <button class="btn primary" data-act="startSession" ${pool.length?"":"disabled"}>${tr("start")}</button></div>
-   </div>`;
+   ${pracHTML({d:curDisc()?.id,t:t?.id,where:"study"})}`;
 
 }
 function buildSession(kind, list, su){
@@ -2586,7 +2567,7 @@ function questionHTML(q, it, reveal, simMode, sc, head){ // sc = prova em págin
   const qd=discColor(allDiscs().find(x=>x.id===q.discipline));
   const stemTxt = dsc ? (dsc.q || String(c.stem).replace(/(\s*<br\s*\/?>)*\s*Qual alternativa traz a resposta esperada\?\s*$/i,"")) : c.stem;
   const rightHTML = dsc ? dsHTML(q,c,dsc,it,pick,sc,lsnRow) : `<div class="opts" lang="${lang==="en"?"en":"pt-BR"}">${opts}</div>${after}`;
-  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags qmeta"><span class="qm-t">${tags.join("")}</span><span class="qm-a">${head?.flag||""}${lsn?`<button type="button" class="qm-b" data-act="lesson" data-id="${esc(lsn.id)}" title="${T2("Lição do tema","Topic lesson")}" aria-label="${T2("Lição do tema","Topic lesson")}">📖</button>`:""}${lpTag}${sc?"":annotationControls(q)}${qlb}</span></div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(stemTxt))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,rightHTML,"r")}${dsc&&pick!==null?"":pre}${!sc&&!simMode&&S.session?.from==="lesson"?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
+  return `<div class="${sc?"sqgrid":"qgrid"}${q.standard==="usmle"?" uw":""}${lp?" l3":""}" style="--qd:${qd}">${lp?'<div class="qcol">':""}<div class="qleft"><div class="tags qmeta"><span class="qm-t">${tags.join("")}</span><span class="qm-a">${head?.flag||""}${lsn?`<button type="button" class="qm-b" data-act="lesson" data-id="${esc(lsn.id)}" title="${T2("Lição do tema","Topic lesson")}" aria-label="${T2("Lição do tema","Topic lesson")}">📖</button>`:""}${lpTag}${sc?"":annotationControls(q)}${qlb}</span></div>${fb}${(sc?(q,h)=>`<div data-ab="${esc(q.id)}:s">${h}</div>`:annotationSurface)(q,`<p class="stem qcard" lang="${lang==="en"?"en":"pt-BR"}">${stemCase(stemHtml(stemTxt))}</p>${qImg(q)}${driveFig(c.stem)}`)}</div><div class="qright">${(sc?(q,h)=>h:annotationSurface)(q,rightHTML,"r")}${dsc&&pick!==null?"":pre}${!sc&&!simMode&&S.session?.nextT?`<div class="row lpnext">${lpNextBtn(q.discipline,q.topic,"small ghost")}</div>`:""}</div>${lp?"</div>":""}${pane}</div>`;
 }
 /* ---------- DISCURSIVA (02/12/2026, pedido do Léo) ----------
    Questão com i18n.<lang>.disc = {q, ans, only?}: mostra o enunciado discursivo, uma área pautada para a caneta (✍) e um campo de texto
@@ -2675,9 +2656,9 @@ function vResult(v){
     const left=d&&t?lpQs(d,t,true).open.length:0;
     const B=[];
     if(lsn) B.push(`<button class="btn${s.from==="lesson"?" primary":""}" data-act="endLesson" data-id="${esc(lsn.id)}">📖 ${s.from==="lesson"?T2("Voltar à lição","Back to the lesson"):T2("Ler a lição do tema","Read the topic lesson")}</button>`);
-    const nxT=d&&t&&s.from==="lesson"?lpNextT(d,t):null;
+    const nxT=d&&t&&s.nextT?lpNextT(d,t):null;
     if(nx) B.push(`<button class="btn${s.from==="lesson"&&!left&&!nxT?" primary":""}" data-act="endLesson" data-id="${esc(nx.id)}">${T2("Próxima lição","Next lesson")} → <small style="opacity:.75">${esc(nx.title||"")}</small></button>`);
-    if(d&&t&&s.from==="lesson") B.push(lpNextBtn(d,t,left?"":"primary"));
+    if(d&&t&&s.nextT) B.push(lpNextBtn(d,t,left?"":"primary"));
     if(d&&t) B.push(`<button class="btn${s.from==="lesson"&&left?"":(!lsn&&left?" primary":"")}" data-act="lessonPractice" data-d="${esc(d)}" data-t="${esc(t)}">▶ ${left?T2(`Praticar mais · ${left} novas`,`Practice more · ${left} new`):T2("Praticar de novo","Practice again")}</button>`);
     if(s.exam&&!s.redo){ const r=exrRedo(s.exam).length; if(r) B.push(`<button class="btn" data-act="exRedo" data-ex="${esc(s.exam)}">↺ ${T2("Refazer erradas e 🚩","Redo missed & 🚩")} · ${r}</button>`); }
     else if(bad) B.push(`<button class="btn" data-act="endWrong">↺ ${T2(`Refazer as erradas · ${bad}`,`Redo the missed · ${bad}`)}</button>`);
@@ -3061,8 +3042,6 @@ function lsnHtml(l){ const h=lqExpand(l.html||""); if(!h.includes("lfull-sw")||!
 function lfullOpen(b,on,save){ if(!b) return; b.classList.toggle("open",on); b.setAttribute("aria-expanded",String(on)); b.textContent=on?LFULL_ON:LFULL_OFF;
   const id=b.closest("[data-owner]")?.dataset.owner?.replace(/^L:/,""); if(save&&id){ const st=lfullSet(); on?st.add(id):st.delete(id); try{ localStorage.setItem("gab.lfull",JSON.stringify([...st])); }catch(_){} } }
 function lfullReveal(el){ if(el&&!el.getClientRects().length){ const b=el.closest(".lesson")?.querySelector(".lfull-sw"); if(b) lfullOpen(b,true,false); } }
-// "Praticar este tema" no fim da lição: quantidade escolhida (10/20/todas = 0) fica salva em settings.lpN
-function lpCount(){ const n=set().lpN; return n===0||n===20||n===10?n:10; }
 // filtro por prova de origem (multisseleção), salvo por tema em settings.lpEx["disc|tema"]; "*" = todas as provas antigas (padrão: só questões de prova),
 // "_" = questões sem prova (fixação, Banco, UWorld), marcável à parte. Tema sem nenhuma questão de prova: sem filtro.
 function lpExShort(ex){ return String(ex).replace(/^Prova\s+/i,""); }
@@ -3084,13 +3063,63 @@ function lpNextT(d,t){ const T=discById(d)?.topics||[], i=T.findIndex(x=>x.id===
 function lpExCarry(d,t,n){ const st=set(); st.lpEx=st.lpEx||{}; const src=st.lpEx[d+"|"+t], key=d+"|"+n;
   if(!src||(src.length===1&&src[0]==="*")) delete st.lpEx[key]; else st.lpEx[key]=src.slice(); }
 // abre a lista do tema (Começar / Praticar / próximo tema) com o filtro de provas, o padrão e a quantidade atuais
-function lpStart(d,t){ set().disc=d; set().topic=t; S.session=null; S.fcDeck=null; saveProg(); const n=lpCount(); const lq=lpQs(d,t,true);
-    // não feitas primeiro (por ★); se faltar para completar a quantidade, entram as já feitas (erradas antes)
-    const done=lq.all.filter(q=>status(q.id)!=="no"); const pool=prioSort(lq.open).concat(prioSort(done.filter(q=>status(q.id)==="bad")),prioSort(done.filter(q=>status(q.id)!=="bad")));
-    if(!pool.length) return toast(tr("none")); S.setup=Object.assign(defaultSetup(),{mode:"study",count:n,filter:"all",order:"seq"}); S.session=buildSession("study",pool,S.setup);
-    const lid=lessonFor(d,t)?.id; Object.assign(S.session,{from:"lesson",lid}); const wasQ=S.view==="study"; go("study",wasQ); S.session.hl=history.length; }
+function lpStart(d,t){ return pracStart(d,t,"lesson"); }
 function lpNextBtn(d,t,cls){ const n=lpNextT(d,t); if(!n) return ""; return `<button class="btn ${cls||""}" data-act="lpNext" data-d="${esc(d)}" data-t="${esc(t)}" data-n="${esc(n.id)}">▶ ${T2("Questões do próximo tema","Next topic's questions")} → <small style="opacity:.75">${esc(topicName(d,n.id)||"")}</small></button>`; }
 function lpQs(d,t,byEx){ let all=[...S.qs.values()].filter(q=>q.discipline===d&&q.topic===t&&stdOk(q)&&!q.off); if(byEx){ const sel=lpExEff(lpExSel(d,t,all),all); if(sel.length) all=all.filter(q=>lpExOk(q,sel)); } return {all, open:all.filter(q=>status(q.id)==="no")}; }
+/* ---------- PAINEL "PRATICAR" ÚNICO (15/12/2026, pedido do Léo) ----------
+   O mesmo painel no Estudar (aba Sessão) e no fim da lição: Provas (escolha por tema em settings.lpEx, segue para o próximo tema),
+   Quais questões, Quantas e, em "Mais filtros", modo, subtema (só no Estudar), origem, prioridade, ordem, outra quantidade,
+   "Ao terminar" (próximo tema) e embaralhar. Preferências comuns em settings.setupPref.
+   "Todas" com "Mais importantes primeiro" = não feitas primeiro (por ★), depois erradas, depois acertadas (o antigo jeito da lição). */
+function pracTopic(d,tid){ const D=discById(d); if(!D||!tid) return null; if(String(tid).startsWith("exam:")) return examPseudo(D,String(tid).slice(5)); return (D.topics||[]).find(x=>x.id===tid)||null; }
+function pracPool(ctx,su){ const study=ctx.where==="study", T=pracTopic(ctx.d,ctx.t);
+  const base=study?ctxQs().filter(q=>!q.off):T&&!T.pseudo?lpQs(ctx.d,T.id).all:[];
+  let ex=base; if(T&&!T.pseudo){ const sel=lpExEff(lpExSel(ctx.d,T.id,base),base); if(sel.length) ex=base.filter(q=>lpExOk(q,sel)); }
+  const pool=ex.filter(q=>{ if(study&&su.sub&&subOf(q)!==su.sub) return false; if(su.origin&&q.origin!==su.origin) return false;
+    if(set().std!=="usmle"&&su.prio&&su.prio!=="all"&&priOf(q)<Number(su.prio)) return false;
+    const st=status(q.id); if(su.filter==="open"&&st!=="no") return false; if(su.filter==="wrong"&&st!=="bad") return false; if(su.filter==="marked"&&!isMarked(q.id)) return false; return true; });
+  return {T,base,ex,pool}; }
+function pracOrder(list,su){ const o=su.order||"pri"; if(o==="rand") return shuffle(list); if(o!=="pri") return list.slice();
+  if(su.filter!=="all") return prioSort(list); const g=k=>prioSort(list.filter(q=>status(q.id)===k)); return g("no").concat(g("bad"),g("ok")); }
+function pracHTML(ctx){ const su=S.setup||(S.setup=defaultSetup()), study=ctx.where==="study", {T,base,ex,pool}=pracPool(ctx,su), d=ctx.d;
+  const chip=(k,val,label)=>`<button type="button" class="chip" data-su="${k}" data-val="${val}" aria-pressed="${String(su[k])===String(val)}">${label}</button>`;
+  const fld=(lab,inner)=>`<div class="field"><span class="flabel">${lab}</span>${inner}</div>`;
+  let exRow=""; if(T&&!T.pseudo){ const exL=lpExList(base); if(exL.some(x=>x.ex!=="_")){ const sel=lpExSel(d,T.id,base), m=new Map(exL.map(x=>[x.ex,x.n]));
+    const c=(e,label,n,z)=>`<button type="button" class="chip${z?" lpz":""}" data-act="lpEx" data-d="${esc(d)}" data-t="${esc(T.id)}" data-ex="${esc(e)}" aria-pressed="${sel.includes(e)}"${z?` title="${T2("Sem questões neste tema; a escolha segue para os próximos","No questions in this topic; kept for the next ones")}"`:""}>${label} <small style="opacity:.7">${n}</small></button>`;
+    const L=lpExDisc(d).map(e=>({e,n:m.get(e)||0})).concat(m.has("_")?[{e:"_",n:m.get("_")}]:[]);
+    exRow=fld(T2("Provas","Exams"),`<div class="chips" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${c("*",T2("Todas as provas","All exams"),base.filter(q=>exrExams(q).length).length)}${L.map(x=>c(x.e,x.e==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.e)),x.n,!x.n)).join("")}</div>`); } }
+  const nx=T&&!T.pseudo?lpNextT(d,T.id):null, hasGen=base.some(q=>q.origin==="generated"), n=Number(su.count)||0, nGo=n&&n<pool.length?n:pool.length;
+  const used=su.mode==="sim"||(study&&su.sub)||su.origin||(su.prio&&su.prio!=="all")||su.order!=="pri"||!su.shuffleO||su.nextT===false;
+  const nOpen=ex.filter(q=>status(q.id)==="no").length;
+  return `<div class="panel pracp" style="display:flex;flex-direction:column;gap:14px">
+    <div>${study?"":`<b>${T2("Praticar este tema","Practice this topic")}</b><br>`}<small style="color:var(--muted)">${ex.length} ${T2("questões","questions")}${ex.length&&nOpen<ex.length?` · ${nOpen} ${T2(nOpen===1?"não feita":"não feitas","not done")}`:""} · ${tr("std_"+set().std)}</small></div>
+    ${exRow}
+    ${fld(T2("Quais questões?","Which questions?"),`<div class="chips">${chip("filter","open",T2("Novas","New"))}${chip("filter","wrong",T2("Erradas","Wrong"))}${chip("filter","marked",T2("Marcadas","Marked"))}${chip("filter","all",T2("Todas","All"))}</div>`)}
+    ${fld(T2("Quantas?","How many?"),`<div class="chips">${[10,20].map(x=>chip("count",x,x)).join("")}${chip("count",0,T2("Todas","All"))}${[10,20,0].includes(n)?"":chip("count",n,n)}</div>`)}
+    <details class="adv"${S.advOpen?" open":""} ontoggle="S.advOpen=this.open"><summary>${T2("Mais filtros","More filters")}${used?` · <span style="color:var(--accent)">${T2("em uso","active")}</span>`:""}</summary>
+     <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+    ${fld(tr("mode"),`<div class="grid2">
+      <button type="button" class="chip" data-su="mode" data-val="study" aria-pressed="${su.mode==="study"}" style="text-align:left;border-radius:12px;padding:10px 12px"><b>${tr("mStudy")}</b><br><span style="color:var(--muted);font-size:12.5px">${tr("mStudyD")}</span></button>
+      <button type="button" class="chip" data-su="mode" data-val="sim" aria-pressed="${su.mode==="sim"}" style="text-align:left;border-radius:12px;padding:10px 12px"><b>${tr("mSim")}</b><br><span style="color:var(--muted);font-size:12.5px">${tr("mSimD")}</span></button></div>`)}
+    ${study?fld(tr("sub"),`<div class="sel" style="max-width:none"><button type="button" class="selbtn" id="suSub" data-act="subPick" aria-haspopup="dialog">${esc(su.sub?subName(su.sub):tr("allSubs"))}</button></div>`):""}
+    ${fld(tr("origin"),`<div class="chips">${chip("origin","",tr("oAll"))}${chip("origin","real",tr("oReal"))}${chip("origin","authored",tr("oAuth"))}${hasGen?chip("origin","generated",tr("oGen")):""}</div>`)}
+    ${set().std==="usmle"?"":fld(T2("Prioridade","Priority"),`<div class="chips">${chip("prio","all",T2("Todas","All"))}${chip("prio","2",T2("★★ ou mais","★★ and up"))}${chip("prio","3",T2("Só essenciais ★★★","Essentials only ★★★"))}</div>`)}
+    ${fld(T2("Ordem","Order"),`<div class="chips">${chip("order","pri",T2("Mais importantes primeiro","Most important first"))}${chip("order","seq",T2("Do banco","Bank order"))}${chip("order","rand",T2("Aleatória","Random"))}</div>`)}
+    ${fld(T2("Outra quantidade","Other amount"),`<div class="chips">${[5,40].map(x=>chip("count",x,x)).join("")}</div>`)}
+    ${nx?`<div class="toggle"><span>${T2("Ao terminar, oferecer o próximo tema","When done, offer the next topic")}<br><small style="color:var(--muted)">${esc(topicName(d,nx.id)||"")}</small></span><button type="button" class="switch" role="switch" data-sw="nextT" aria-checked="${su.nextT!==false}" aria-label="${T2("Próximo tema","Next topic")}"></button></div>`:""}
+      <div class="toggle"><span>${tr("shuffleO")}</span><button type="button" class="switch" role="switch" data-sw="shuffleO" aria-checked="${su.shuffleO}" aria-label="${tr("shuffleO")}"></button></div>
+     </div>
+    </details>
+    <div class="row" style="justify-content:space-between"><span class="mono" style="color:var(--muted);font-size:13px">${pool.length} ${tr("available")}</span>
+      <button class="btn primary" data-act="${study?"startSession":"lessonPractice"}" data-d="${esc(d||"")}" data-t="${esc(ctx.t||"")}" data-w="${ctx.where}" ${pool.length?"":"disabled"}>${tr("start")}${pool.length?` · ${nGo}`:""}</button></div>
+   </div>`; }
+// começa a lista com o painel: no Estudar fica no contexto atual; da lição (ou do próximo tema) muda disciplina/tema e volta para a lição ao sair
+function pracStart(d,t,where){ const su=S.setup||(S.setup=defaultSetup()); if(where!=="study") su.sub="";
+  const P=pracPool({d,t,where},su); if(!P.pool.length) return toast(tr("none"));
+  if(where!=="study"){ set().disc=d; set().topic=t; S.fcDeck=null; saveProg(); }
+  S.session=buildSession("study",pracOrder(P.pool,su),Object.assign({},su,{order:"seq"})); S.session.nextT=!!(su.nextT!==false&&P.T&&!P.T.pseudo);
+  if(where==="study") return render();
+  Object.assign(S.session,{from:"lesson",lid:lessonFor(d,t)?.id}); const wasQ=S.view==="study"; go("study",wasQ); S.session.hl=history.length; }
 // modo treino da revisão: colunas escondidas (índice da coluna; 0 = coluna "Número" das tabelas de 2 colunas), por aparelho
 function rvHide(){ try{ return new Set(JSON.parse(localStorage.getItem("gab.rvh")||"[]")); }catch(_){ return new Set(); } }
 function rvCols(html){ const m=String(html||"").match(/<table class="stack"><thead><tr>([\s\S]*?)<\/tr>/); if(!m) return []; return [...m[1].matchAll(/<th>([\s\S]*?)<\/th>/g)].map(x=>x[1].replace(/<[^>]+>/g,"").trim()); }
@@ -3109,12 +3138,7 @@ function vLesson(v){ const l=S.lessons.get(S.lessonId)||(S.lessonId&&/:revisao-a
   const rv=isReview(l), rvV=rv?rvSplit(l).vesp:"";
   const d=discById(l.discipline); const t=(d?.topics||[]).find(x=>x.id===l.topic);
   const cvL=lsnCov(l.discipline,l.topic);
-  const lq0=lpQs(l.discipline,l.topic), lq=lpQs(l.discipline,l.topic,true); const nQ=lq.all.length, nOpen=lq.open.length; const lpN=lpCount();
-  const exL=lpExList(lq0.all), exSel=lpExSel(l.discipline,l.topic,lq0.all);
-  const exChip=(ex,label,n,on,z)=>`<button type="button" class="chip${z?" lpz":""}" data-act="lpEx" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}" data-ex="${esc(ex)}" aria-pressed="${on}"${z?` title="${T2("Sem questões neste tema; a escolha segue para os próximos","No questions in this topic; kept for the next ones")}"`:""}>${label} <small style="opacity:.7">${n}</small></button>`;
-  const lpExam=exL.filter(x=>x.ex!=="_").length?`<div class="lpex"><span class="flabel">${T2("Provas:","Exams:")}</span><div class="chips" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${exChip("*",T2("Todas as provas","All exams"),lq0.all.filter(q=>exrExams(q).length).length,exSel.includes("*"))}${(()=>{ const m=new Map(exL.map(x=>[x.ex,x.n])); return lpExDisc(l.discipline).map(ex=>({ex,n:m.get(ex)||0})).concat(m.has("_")?[{ex:"_",n:m.get("_")}]:[]); })().map(x=>exChip(x.ex,x.ex==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.ex)),x.n,exSel.includes(x.ex),!x.n)).join("")}</div></div>`:"";
-  const lpChip=(val,label)=>`<button type="button" class="chip" data-act="lpN" data-val="${val}" aria-pressed="${lpN===val}">${label}</button>`;
-  const lpChips=nQ>10?`<div class="lpex"><span class="flabel">${T2("Quantidade:","How many:")}</span><div class="chips" role="group" aria-label="${T2("Quantidade","Number")}">${[10,20].filter(x=>x<nQ).map(x=>lpChip(x,x)).join("")}${lpChip(0,`${T2("Todas","All")} (${nQ})`)}</div></div>`:"";
+  const pctx={d:l.discipline,t:l.topic,where:"lesson"}, pP=rv?null:pracPool(pctx,S.setup||(S.setup=defaultSetup())), nQ=pP?pP.pool.length:0, lpN=Number(S.setup?.count)||0;
   const tuL=S.tuB!=null;
   // lição anterior/próxima na ordem das aulas da disciplina (fora do Tutor, que tem a própria sequência)
   const LL=tuL?[]:lessonsOf(l.discipline), li=LL.findIndex(x=>x.id===l.id), prevL=li>0?LL[li-1]:null, nextL=li>=0&&li<LL.length-1?LL[li+1]:null;
@@ -3126,10 +3150,7 @@ function vLesson(v){ const l=S.lessons.get(S.lessonId)||(S.lessonId&&/:revisao-a
    ${rvV?annSurfaceHTML("L:"+l.id+"#v","L:"+l.id,`<article class="lesson rvv" lang="pt-BR">${rvV}</article>`):""}
    ${rv?rvBarHTML(l):topicLinksHTML(t)}
    <div class="lwrap">${annSurfaceHTML("L:"+l.id,"L:"+l.id,`<article class="lesson${rv?" review":""}" lang="pt-BR">${rv?rvWeights(l.discipline,rvSplit(l).body):lsnHtml(l)}</article>`)}<nav class="ltoc" id="ltoc" hidden></nav></div>
-   ${rv?"":`<div class="panel" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:space-between;gap:12px"><div><b>${T2("Praticar este tema","Practice this topic")}</b><br><small style="color:var(--muted)">${nQ} ${T2("questões","questions")}${nQ&&nOpen<nQ?` · ${nOpen} ${T2(nOpen===1?"não feita":"não feitas",nOpen===1?"not done":"not done")}`:""} · ${tr("std_"+set().std)}</small></div><button class="btn primary" data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}" ${nQ?"":"disabled"}>${T2("Começar","Start")}${nQ?` · ${lpN&&lpN<nQ?lpN:nQ}`:""}</button></div>
-     ${lpExam}
-     ${lpChips}
-     ${curMode()==="steps"?"":`<div class="seg" role="group" aria-label="Padrão" style="align-self:flex-start">${["ufpr","usmle","all","banco","tudo"].map(x=>`<button type="button" data-std="${x}" aria-pressed="${set().std===x}">${tr("std_"+x)}</button>`).join("")}</div>`}</div>`}
+   ${rv?"":pracHTML(pctx).replace(/<\/div>\s*$/,"")+(curMode()==="steps"?"":`<div class="seg" role="group" aria-label="Padrão" style="align-self:flex-start">${["ufpr","usmle","all","banco","tudo"].map(x=>`<button type="button" data-std="${x}" aria-pressed="${set().std===x}">${tr("std_"+x)}</button>`).join("")}</div>`)+"</div>"}
    ${prevL||nextL?`<div class="lnavrow">${navL(prevL,-1)||"<span></span>"}${navL(nextL,1)}</div>`:""}
    ${l.sources?.length?`<div class="box src"><h3>${tr("source")}</h3>${l.sources.map(s=>esc(s)).join("<br>")}</div>`:""}`; if(rv) rvApply(); lessonToc(); srLessonHl(); lbtnsWatch(); }
 /* ---------- MAPA MENTAL DO TEMA (27/11/2026) ---------- */
@@ -4525,8 +4546,8 @@ document.addEventListener("click", async e=>{
   const nav=e.target.closest("[data-nav]"); if(nav){ let rep=false; if($("#layer").innerHTML){ rep=!!S.sheetPushed&&nav.dataset.nav!=="tutor"; if(rep){ closeSheetRaw(); S.sheetPushed=false; } else closeSheet(); } go(nav.dataset.nav,rep); return; }
   const stdB=e.target.closest("[data-std]"); if(stdB){ set().std=stdB.dataset.std; S.session=null; S.fcDeck=null; saveProg(); render(); return; }
   const lgB=e.target.closest("[data-lang]"); if(lgB){ set().lang=lgB.dataset.lang; saveProg(); render(); return; }
-  const su=e.target.closest("[data-su]"); if(su){ const k=su.dataset.su, v=su.dataset.val; S.setup[k]= k==="count"?Number(v):v; setupKeep(); render(); return; }
-  const sw=e.target.closest("[data-sw]"); if(sw){ const k=sw.dataset.sw; S.setup[k]=!S.setup[k]; setupKeep(); render(); return; }
+  const su=e.target.closest("[data-su]"); if(su){ const k=su.dataset.su, v=su.dataset.val; S.setup=S.setup||defaultSetup(); S.setup[k]= k==="count"?Number(v):v; setupKeep(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
+  const sw=e.target.closest("[data-sw]"); if(sw){ const k=sw.dataset.sw; S.setup=S.setup||defaultSetup(); S.setup[k]=k==="nextT"?S.setup[k]===false:!S.setup[k]; setupKeep(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
   const dsg=e.target.closest("[data-dsg]"); if(dsg){ dwSet(dsg.dataset.q,{g:dsg.dataset.dsg}); }
   const pk=e.target.closest("[data-pick]"); if(pk && !pk.disabled){ const s=S.session; if(!s) return; if(s.scroll&&!s.done){ const sec=pk.closest(".sq"); if(sec) sqPick(sec,Number(pk.dataset.pick)); return; } const it=s.items[s.i]; const q=S.qs.get(it.id); const p=Number(pk.dataset.pick);
      const y0=pk.getBoundingClientRect().top, keep=()=>pickKeep(y0,()=>$('#view [data-pick="'+p+'"]'));
@@ -4570,7 +4591,7 @@ document.addEventListener("click", async e=>{
   if(act==="lfull"){ const on=!a.classList.contains("open"); lfullOpen(a,on,true); if(!on) a.scrollIntoView({block:"center"}); return; }
   if(act==="tocGo"){ const h=document.getElementById("sec-"+a.dataset.i); if(h){ lfullReveal(h); h.scrollIntoView({behavior:"smooth",block:"start"}); if(!WIDE_L.matches){ const d=a.closest("details"); if(d) d.open=false; } } return; }
   if(act==="quick"){ S.setup=Object.assign(defaultSetup(),{mode:a.dataset.mode, count:10, order:a.dataset.mode==="sim"?"rand":"pri", filter:a.dataset.mode==="study"?"open":"all"}); let pool=setupPool(S.setup); if(!pool.length){ S.setup.filter="all"; pool=setupPool(S.setup);} if(!pool.length) return toast(tr("none")); S.session=buildSession("study",pool,S.setup); return go("study"); }
-  if(act==="startSession"){ const pool=setupPool(S.setup); if(!pool.length) return; S.session=buildSession("study",pool,S.setup); return render(); }
+  if(act==="startSession"){ const t=curTopic(); return pracStart(curDisc()?.id,t?.id,"study"); }
   if(act==="startMarkedReview"){ const pool=markedQuestions(); if(!pool.length)return; S.session=buildSession("review",pool,Object.assign(defaultSetup(),{count:10})); return go("review"); }
   if(act==="markToggle"){ const id=a.dataset.q; markToggle(id); if($("#layer").innerHTML) bankPreview(id); else render(); return; }
   if(act==="annToggle"&&PHONE) return;
@@ -4639,7 +4660,7 @@ document.addEventListener("click", async e=>{
     else if(ex==="_") cur=cur.includes("_")?cur.filter(x=>x!=="_"):cur.concat("_");
     else { cur=cur.includes("*")?[ex].concat(fx):cur.includes(ex)?cur.filter(x=>x!==ex):cur.concat(ex); if(exs.length>1&&exs.every(e=>cur.includes(e))) cur=["*"].concat(fx); }
     if(!cur.length) cur=["*"]; if(cur.length===1&&cur[0]==="*") delete set().lpEx[k]; else set().lpEx[k]=cur; saveProg(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
-  if(act==="lpN"){ set().lpN=Number(a.dataset.val)||0; saveProg(); return render(); }
+  if(act==="pracGo") return pracStart(a.dataset.d,a.dataset.t,a.dataset.w);
   if(act==="lessonGo"){ const id=a.dataset.id; if(!S.lessons.get(id)) return; S.lessonId=id; S.prog.read=S.prog.read||{}; if(!S.prog.read[id]){ S.prog.read[id]=now(); saveProg(); } try{ history.replaceState({v:"lesson"},"","#lesson"); }catch(_){} render(); window.scrollTo({top:0}); return; }
   if(act==="lpNext"){ lpExCarry(a.dataset.d,a.dataset.t,a.dataset.n); return lpStart(a.dataset.d,a.dataset.n); }
   if(act==="lessonPractice") return lpStart(a.dataset.d,a.dataset.t);

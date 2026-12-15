@@ -10,10 +10,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#F5F5F4">
+<meta name="theme-color" content="#F6F6F3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
 /* Soft Light & Clean — paleta Tailwind (stone/zinc/teal/emerald/rose), cantos 2xl, sombras quase invisíveis, bordas mínimas */
 :root{
@@ -1253,6 +1253,38 @@ details.dsmore>summary{cursor:pointer}
 @media (min-width:1500px){
   html body #view .qgrid.l3{grid-template-columns:minmax(0,1fr) var(--lpw,minmax(0,1.2fr))}
 }
+
+/* identidade visual (15/12/2026, sugestão do Antigravity, parte aprovada pelo Léo): Plus Jakarta Sans, paleta clara, botões firmes, logo no menu lateral, aba ativa em verde. Escuro grafite mantido (escolha de 01/12). */
+:root{--bg:#F6F6F3;--surface:#FFFFFF;--surface-2:#EFEFEB;--pill:rgba(228,228,222,.62);--ink:#141517;--ink-2:#27292E;--muted:#636773;--subtle:#8B909D;--line:#E3E3DC;--hair:rgba(20,21,23,.075);--accent:#0D6E67;--accent-ink:#FFFFFF;--accent-soft:#E7F5F3;--ok-bar:#34D399;--bad:#DC264A;--bad-soft:#FFF1F4;--bad-bar:#FB7185;--shadow:0 1px 2px rgba(20,21,23,.04),0 0 0 1px var(--hair);--shadow-md:0 8px 28px rgba(20,21,23,.07),0 0 0 1px var(--hair);
+--f-display:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-mono:"Plus Jakarta Sans",system-ui,sans-serif;--nav-h:68px}
+h1{font-weight:700;font-size:calc(28px * var(--fs));letter-spacing:-.03em}
+h2{font-weight:600;font-size:calc(16px * var(--fs));letter-spacing:-.015em}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.lede{font-size:14.5px;line-height:1.5}
+.panel{padding:20px;border-radius:20px;box-shadow:var(--shadow)}
+.btn{font-weight:600;font-size:14px;min-height:46px;box-shadow:var(--shadow)}
+@media(hover:hover) and (pointer:fine){.btn:not([disabled]):hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}}
+.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 26%,transparent)}
+.btn.ghost:hover{background:var(--surface-2);box-shadow:none;transform:none}
+.btn.small{min-height:38px}
+nav.tabs .nav-brand{display:none}
+@media (max-width:959.98px){
+ nav.tabs{border-top:1px solid var(--hair)}
+ nav.tabs button[aria-current="page"]{color:var(--accent)}
+ nav.tabs button[aria-current="page"]::after{display:none}
+ nav.tabs button svg{padding:3px 12px;border-radius:999px;box-sizing:content-box}
+ nav.tabs button[aria-current="page"] svg{background:var(--accent-soft)}
+}
+@media (min-width:960px){
+ header.top .brand{display:none}
+ nav.tabs{padding:20px 14px 16px;border-top:0;border-right:1px solid var(--hair);box-shadow:none;background:var(--surface)}
+ nav.tabs .nav-brand{display:block;order:-1;font-family:var(--f-display);font-weight:700;font-size:20px;padding:4px 12px 18px;color:var(--ink);letter-spacing:-.02em}
+ nav.tabs .nav-brand i{color:var(--accent);font-style:normal} nav.tabs .nb-mini{display:none}
+ nav.tabs button{height:46px;border-radius:14px;font-size:14.5px}
+ nav.tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+ body.navc nav.tabs{overflow:hidden} body.navc nav.tabs .nav-brand{text-align:center;padding:4px 0 18px} body.navc nav.tabs .nb-full{display:none} body.navc nav.tabs .nb-mini{display:inline}
+ body.navc nav.tabs button{width:50px;margin:0 auto;border-radius:14px}
+}
 </style>
 </head>
 <body>
@@ -1987,7 +2019,7 @@ function renderTabs(){
   // celular: 4 fixos (Início, Questões, Revisar, Tutor) + "Mais"; tablet/computador (menu lateral): todos
   // 15/12/2026: Competências saiu do menu e virou a 3ª aba da Revisão (Questões | Flashcards | Competências)
   const XTRA=["plan","stats","bank"], curX=!tuOn()&&XTRA.includes(S.view);
-  $("#tabs").innerHTML = ["home","tutor","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&(S.view==="cards"||S.view==="mapa"))||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+[T2("Estudar","Study"),T2("Planejar","Plan"),T2("Acervo","Library")].map((g,i)=>`<span class="tgrp" data-g="${i}" aria-hidden="true">${g}</span>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
+  $("#tabs").innerHTML = `<div class="nav-brand"><span class="nb-full">Gabarito</span><span class="nb-mini">G</span><i>.</i></div>`+["home","tutor","plan","study","review","stats","bank"].map(v=>`<button type="button" ${XTRA.includes(v)?'class="tx" ':""}data-nav="${v}" ${(v==="tutor"?tuOn():!tuOn()&&(S.view===v||(v==="review"&&(S.view==="cards"||S.view==="mapa"))||(v==="study"&&S.view==="lesson")))?'aria-current="page"':""}>${ICONS[v]}${v==="mapa"?`<span class="tl">${tr(v)}</span><span class="ts">${T2("Mapa","Map")}</span>`:`<span>${tr(v)}</span>`}${v==="review"&&due?`<span class="badge">${due}</span>`:""}</button>`).join("")+[T2("Estudar","Study"),T2("Planejar","Plan"),T2("Acervo","Library")].map((g,i)=>`<span class="tgrp" data-g="${i}" aria-hidden="true">${g}</span>`).join("")+`<button type="button" class="navtog" data-navtog aria-label="${T2("Recolher/expandir menu","Collapse/expand menu")}" title="${T2("Recolher/expandir menu","Collapse/expand menu")}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${T2("Recolher","Collapse")}</span></button>`+`<button type="button" class="tmore" data-act="navMore" ${curX?'aria-current="page"':""} aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${curX?tr(S.view==="mapa"?"mapa":S.view):T2("Mais","More")}</span></button>`;
 }
 function openNavMore(){ const X=["plan","stats","bank"];
   openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T2("Mais","More")}</h2><button type="button" class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div><div class="plist">${X.map(v=>`<button type="button" class="prow navx" data-nav="${v}" ${S.view===v?'aria-current="page"':""}><span class="navx-ic">${ICONS[v]}</span><span>${tr(v)}</span></button>`).join("")}</div>`); }

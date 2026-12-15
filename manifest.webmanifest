@@ -26,5 +26,20 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sessão de bolso (5 minutos)",
+      "short_name": "5 minutos",
+      "description": "7 questões montadas sozinhas: aquecimento, revisões, erro antigo e Step 1",
+      "url": "./?go=pocket#study",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

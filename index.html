@@ -1012,6 +1012,19 @@ html body #view .qgrid.l3.sqwrap>.qcol{display:flex;flex-direction:column;gap:0}
 .plhome{display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit}
 .plh{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:12px;font-size:13.5px}.plh .n{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plh .p{color:var(--muted);font-size:12.5px;white-space:nowrap}.plh .track{margin-top:4px}
 .plh-f{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+/* sessão de bolso, ponte para o Step 1 e triagem do semestre (15/12/2026) */
+.pocket{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));padding:14px 16px}
+.pocket:hover{border-color:var(--accent)}
+.pocket .pk-i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:18px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.pocket .pk-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pocket .pk-t b{font-size:15px}.pocket .pk-t small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.pocket .go{color:var(--muted)}
+.pkcrumb .pktag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pkcrumb .pk-step{background:color-mix(in srgb,var(--usmle,#5b5bd6) 16%,transparent)}.pkcrumb .pk-err{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.pkdone{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pkdone .tag.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.panel.bridge{border-left:4px solid var(--usmle,#5b5bd6)}
+.trg .trgd summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:8px}
+.trgt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.trgt th,.trgt td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}.trgt .n{text-align:right;width:70px}
+.trg-done{padding:10px 14px}
 .pexam .pstat{margin-top:10px;font-size:12.5px;color:var(--muted)}.pexam .pstat.warn{color:var(--warn);font-weight:500}
 .ptps{margin-top:10px}.ptps summary{cursor:pointer;font-size:13px;font-weight:500;padding:6px 0}
 .pgrid{display:flex;flex-direction:column;gap:8px}
@@ -1442,7 +1455,7 @@ let cacheTimer=null, progTimer=null;
 function cacheSave(){ clearTimeout(cacheTimer); cacheTimer=setTimeout(()=>{ IDB.set("content",{catalog:S.catalog, qs:[...S.qs.values()], lessons:[...S.lessons.values()], tutor:S.tutor||{}, meta:S.qsMeta||null}).catch(()=>{}); cacheSaveProg(); },400); }
 function cacheSaveProg(){ clearTimeout(progTimer); progTimer=setTimeout(()=>{ IDB.set("prog",JSON.parse(JSON.stringify(S.prog))).catch(()=>{}); },300); }
 function mergeStampedMap(a,b){ const out=Object.assign({},a||{}); for(const [k,v] of Object.entries(b||{})){ const old=out[k]; if(!old||(+v?.ts||0)>=(+old?.ts||0)) out[k]=v; } return out; }
-function mergeProg(base, p){ return {settings:Object.assign({},base.settings,p.settings||{}), q:p.q||{}, fc:p.fc||{}, log:p.log||{}, sims:p.sims||[], ev:p.ev||base.ev||[], reports:p.reports||base.reports||[], read:Object.assign({},base.read||{},p.read||{}), marked:mergeStampedMap(base.marked,p.marked), better:mergeStampedMap(base.better,p.better), annotations:mergeStampedMap(base.annotations,p.annotations), tutor:Object.assign({},base.tutor||{},p.tutor||{})}; }
+function mergeProg(base, p){ return {settings:Object.assign({},base.settings,p.settings||{}), q:p.q||{}, fc:p.fc||{}, log:p.log||{}, sims:p.sims||[], ev:p.ev||base.ev||[], reports:p.reports||base.reports||[], read:Object.assign({},base.read||{},p.read||{}), marked:mergeStampedMap(base.marked,p.marked), better:mergeStampedMap(base.better,p.better), annotations:mergeStampedMap(base.annotations,p.annotations), arch:mergeStampedMap(base.arch,p.arch), tutor:Object.assign({},base.tutor||{},p.tutor||{})}; }
 /* ---------- SINCRONIZAÇÃO CELULAR × TABLET ----------
    Une dois progressos registro a registro, em vez de um aparelho sobrescrever o outro inteiro:
    questões/flashcards/marcas/anotações → o registro mais novo de cada id; respostas (ev) → união sem repetir;
@@ -1463,10 +1476,10 @@ function syncMerge(L,R,localSet){ L=L||{}; R=R||{};
   const Ls=L.settings||{}; if(NAV_SET.some(k=>Ls[k]!=null)) NAV_SET.forEach(k=>{ if(Ls[k]!=null) settings[k]=Ls[k]; else delete settings[k]; });
   return {settings, q:newer(L.q,R.q), fc:newer(L.fc,R.fc), log, ev,
     sims:uni(L.sims,R.sims,x=>x.ts+"|"+(x.topic||x.exam||"")).sort((a,b)=>(a.ts||0)-(b.ts||0)), reports:uni(L.reports,R.reports,x=>x.id||JSON.stringify(x)),
-    read:Object.assign({},L.read||{},R.read||{}), marked:mergeStampedMap(L.marked,R.marked), better:mergeStampedMap(L.better,R.better), exr:mergeStampedMap(L.exr,R.exr), annotations:mergeStampedMap(L.annotations,R.annotations), dw:mergeStampedMap(L.dw,R.dw),
+    read:Object.assign({},L.read||{},R.read||{}), marked:mergeStampedMap(L.marked,R.marked), better:mergeStampedMap(L.better,R.better), exr:mergeStampedMap(L.exr,R.exr), annotations:mergeStampedMap(L.annotations,R.annotations), dw:mergeStampedMap(L.dw,R.dw), arch:mergeStampedMap(L.arch,R.arch),
     tutor:Object.assign({},L.tutor||{},R.tutor||{})}; }
 function progSig(p){ return JSON.stringify([Object.keys(p.q||{}).length,Object.keys(p.fc||{}).length,(p.ev||[]).length,progClock(p),Math.max(0,...Object.values(p.fc||{}).map(x=>+x?.ts||0)),(p.sims||[]).length,(p.reports||[]).length,Object.keys(p.read||{}).length,p.settings||{}]); }
-function progClock(p){ return Math.max(0,...Object.values(p?.q||{}).map(x=>+x?.ts||0),...Object.values(p?.marked||{}).map(x=>+x?.ts||0),...Object.values(p?.exr||{}).map(x=>+x?.ts||0),...Object.values(p?.better||{}).map(x=>+x?.ts||0),...Object.values(p?.annotations||{}).map(x=>+x?.ts||0),...Object.values(p?.dw||{}).map(x=>+x?.ts||0)); }
+function progClock(p){ return Math.max(0,...Object.values(p?.q||{}).map(x=>+x?.ts||0),...Object.values(p?.marked||{}).map(x=>+x?.ts||0),...Object.values(p?.exr||{}).map(x=>+x?.ts||0),...Object.values(p?.better||{}).map(x=>+x?.ts||0),...Object.values(p?.annotations||{}).map(x=>+x?.ts||0),...Object.values(p?.dw||{}).map(x=>+x?.ts||0),...Object.values(p?.arch||{}).map(x=>+x?.ts||0)); }
 const set = () => S.prog.settings;
 const tr = k => (T[set().lang]||T.pt)[k] ?? T.pt[k] ?? k;
 
@@ -1979,7 +1992,7 @@ function pruneLog(){ const keys=Object.keys(S.prog.log).sort(); while(keys.lengt
 // revisão espaçada = baralho da disciplina inteira (como no Anki); "ctx" restringe ao tema/prova escolhido
 function discQs(){ const d=curDisc(); if(!d) return []; const st=set().std; return [...S.qs.values()].filter(q=>q.discipline===d.id && stdM(q,st)); }
 function revPool(){ return set().revScope==="ctx" ? ctxQs() : discQs(); }
-function dueQs(){ const end=startOfDay(now())+DAY; return revPool().filter(q=>{ const r=rec(q.id); return r && r.due!=null && r.due < end; }); }
+function dueQs(){ const end=startOfDay(now())+DAY; return revPool().filter(q=>{ const r=rec(q.id); return r && r.due!=null && r.due < end && !isArch(q.id); }); }
 // cards: revisões vencidas do baralho + cards novos (nunca vistos) só do tema atual
 function dueCards(){ const end=startOfDay(now())+DAY; const seen=revPool().filter(q=>{ const r=S.prog.fc[q.id]; return r && r.due < end; }); const ids=new Set(seen.map(q=>q.id)); const fresh=ctxQs().filter(q=>!S.prog.fc[q.id] && !ids.has(q.id)); return seen.concat(fresh); }
 function scopeChips(){ const sc=set().revScope==="ctx"?"ctx":"disc"; const t=curTopic(); const b=(v,l)=>`<button type="button" class="chip" data-act="revScope" data-val="${v}" aria-pressed="${sc===v}">${l}</button>`;
@@ -2200,6 +2213,7 @@ function recCands(){ const C=[], c0=contTarget(), steps=curMode()==="steps";
   const due=dueQs().length; if(due) C.push({sc:100+Math.min(due,50)*2, act:"startReview", b:T2("Revisões de hoje","Today's reviews"), s:`${plur(due,T2("questão","question"),T2("questões","questions"))} · ${scopeLabel()}`, why:T2("vencidas na revisão espaçada","due for spaced review")});
   const bad=modeQs().filter(q=>status(q.id)==="bad").length; if(bad) C.push({sc:80+Math.min(bad,30)*2, act:"dashErrors", b:T2("Refazer erros","Redo misses"), s:`${bad} ${T2(bad===1?"questão errada":"questões erradas",bad===1?"missed question":"missed questions")}`, why:T2("errou e ainda não acertou","missed and not yet fixed")});
   try{ const X=cxState(), r=X&&cxRank()[0], st=r&&X.M.get(r.id); if(st&&st.status==="fraco") C.push({sc:90+Math.round((1-(st.m||0))*60), act:"cxTrain", c:r.id, b:T2("Treinar","Train")+" · "+X.G.N.get(r.id).n, s:`${T2("domínio","mastery")} ${cxPct(st)}`, why:T2("competência mais fraca","weakest competency")}); }catch(_){}
+  try{ const T=triageList(); if(T.arch.length>=20) C.push({sc:95, act:"trgGo", b:T2("Triagem das revisões do semestre","Semester review triage"), s:`${T.keep.length} ${T2("ficam para o Step 1","stay for Step 1")} · ${T.arch.length} ${T2("para arquivar","to archive")}`, why:T2("disciplinas encerradas com revisões vencidas","finished courses with overdue reviews")}); }catch(_){}
   if(c0.act==="quick") C.push(Object.assign({sc:50,why:T2("questões novas do tema","new questions in this topic")},c0)); else C.push({sc:40,act:"quick",mode:"study",b:T2("Questões novas","New questions"),s:`10 · ${nm(curTopic())}`,why:T2("questões novas do tema","new questions in this topic")});
   const seen=new Set(); return C.sort((a,b)=>b.sc-a.sc).filter(c=>{ const k=c.act+(c.c||"")+(c.ex||""); if(seen.has(k)) return false; seen.add(k); return true; }); }
 function recAttrs(c){ return `data-act="${c.act}"${c.i!=null?` data-i="${c.i}"`:""}${c.mode?` data-mode="${c.mode}"`:""}${c.d?` data-d="${esc(c.d)}"`:""}${c.ex?` data-ex="${esc(c.ex)}"`:""}${c.c?` data-c="${esc(c.c)}"`:""}`; }
@@ -2252,6 +2266,106 @@ function discListHTML(){ const steps=curMode()==="steps"; const cnt=new Map(); f
   return `<div class="list">${rows.map(r=>`<button type="button" class="li" data-act="dashTile" data-d="${esc(r.d)}" data-t="${esc(r.t)}"><span class="t"><i class="ddot" style="background:${r.c}"></i>${esc(r.lab)}</span><span class="st">${r.n} q</span></button>`).join("")}</div>`; }
 function homeMoreOpen(k){ try{ return (JSON.parse(localStorage.getItem("gab.homeMore")||"{}"))[k]; }catch(_){ return false; } }
 
+/* ---------- SESSÃO DE BOLSO e PONTE PARA O STEP 1 (15/12/2026, pedido do Léo) ----------
+   Dados dele: sessões de ~5 min (mediana 7 questões), revisão espaçada nunca aberta, UWorld quase intocado.
+   Sessão de bolso = 7 questões montadas sozinhas, de todas as disciplinas: aquecimento (acertou da última vez),
+   revisões vencidas das competências mais fracas, um erro antigo, uma ★★★ da prova mais próxima e questões do UWorld
+   ligadas ao que ele acabou de revisar. Ponte = ao fim de uma lista da UFPR, 3 do UWorld sobre o mesmo assunto
+   (pelo Mapa de competências; sem marcação, pelo sistema do UWorld + etiquetas). Triagem = revisões vencidas de
+   disciplinas já encerradas: ficam as que valem para o Step (us=1 ou competência cobrada no UWorld); o resto é
+   arquivado em progress.arch (sai da revisão, histórico intacto, desfazível). */
+const POCKET_N=7;
+const UW_MAP={cardio:"cardiologia",ctcv:"cardiologia",farmaco:"cardiologia",pneumo:"pneumologia",psiq:"psiquiatria",psiq1:"psiquiatria",oftalmo:"oftalmo",farmbas:"farmacologia",angio:"cardiologia",geriatria:"psiquiatria"};
+const PK_STOP=new Set("with from that this into over under after before about their there which when what were have been than then them they your very more most less also only such each other some like using used without within between during patient patients disease syndrome".split(" "));
+function isArch(id){ return !!(S.prog.arch&&S.prog.arch[id]&&S.prog.arch[id].on); }
+function archIds(){ return Object.entries(S.prog.arch||{}).filter(([,v])=>v&&v.on).map(([k])=>k); }
+function pkToks(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z]+/).filter(w=>w.length>=4&&!PK_STOP.has(w)).map(w=>w.slice(0,6)); }
+function uwPool(){ return [...S.qs.values()].filter(q=>q.discipline==="usmle"&&!q.off); }
+let _uwC=null,_uwCk=null;
+function uwConcepts(){ const X=cxState(); if(!X) return null; const k=_cxGk+"|"+S.qs.size; if(_uwCk===k) return _uwC; const s=new Set();
+  for(const [c,qs] of X.G.cq) if(qs.some(i=>S.qs.get(i)?.discipline==="usmle")) s.add(c); _uwCk=k; return _uwC=s; }
+// vale para o Step: marcada como alto rendimento para o USMLE no conteúdo, ou ligada a uma competência que o UWorld cobra
+function stepWorthy(q){ if(!q) return false; if(q.discipline==="usmle"||q.us===1) return true; const X=cxState(), U=uwConcepts(), cs=X&&X.G.qc.get(q.id); return !!(cs&&U&&cs.some(c=>U.has(c))); }
+// disciplina encerrada: de período anterior ao mais recente do app, ou com todas as provas datadas já passadas
+function semEnded(d){ if(!d||d.period==null) return false; const ps=periods(); if(ps.length&&d.period<ps[ps.length-1]) return true;
+  const today=startOfDay(now()); let any=false; for(const e of d.exams||[]){ const t=planExDate(d,e); if(t==null) continue; any=true; if(t>=today) return false; } return any; }
+function triageList(){ const end=startOfDay(now())+DAY, out={keep:[],arch:[]};
+  for(const [id,r] of Object.entries(S.prog.q||{})){ if(!r||r.due==null||r.due>=end||isArch(id)) continue; const q=S.qs.get(id); if(!q||q.discipline==="usmle") continue;
+    if(!semEnded(discById(q.discipline))) continue; (stepWorthy(q)?out.keep:out.arch).push(q); }
+  return out; }
+function triageHTML(){ const T=triageList(), na=archIds().length;
+  if(!T.arch.length&&!T.keep.length&&!na) return "";
+  if(!T.arch.length) return na?`<div class="panel trg trg-done"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:nowrap"><span class="hsm">🗄 ${plur(na,T2("revisão arquivada","archived review"),T2("revisões arquivadas","archived reviews"))} ${T2("de semestres encerrados (fora do Step 1)","from finished semesters")}</span><button class="btn small" data-act="trgUndo">${T2("Desarquivar","Unarchive")}</button></div></div>`:"";
+  const by=new Map(); for(const [k,L] of [["keep",T.keep],["arch",T.arch]]) for(const q of L){ let o=by.get(q.discipline); if(!o) by.set(q.discipline,o={keep:0,arch:0}); o[k]++; }
+  const rows=[...by.entries()].sort((a,b)=>(b[1].keep+b[1].arch)-(a[1].keep+a[1].arch)).map(([d,o])=>`<tr><td>${ddot(discById(d))}${esc(nm(discById(d))||d)}</td><td class="n">${o.keep}</td><td class="n">${o.arch}</td></tr>`).join("");
+  const n=T.keep.length+T.arch.length;
+  return `<div class="panel trg"><div class="eyebrow">🎓 ${T2("Semestre encerrado","Semester over")}</div>
+    <h2 style="margin:4px 0 6px">${plur(n,T2("revisão vencida","overdue review"),T2("revisões vencidas","overdue reviews"))} ${T2("de disciplinas que já acabaram","from finished courses")}</h2>
+    <p class="lede" style="font-size:13.5px;margin:0"><b>${T.keep.length}</b> ${T2("cobrem assunto do Step 1 e continuam na revisão (entram na sessão de bolso).","cover Step 1 material and stay.")} <b>${T.arch.length}</b> ${T2("não caem no Step e podem ser arquivadas: saem da revisão, o histórico fica e dá para desfazer.","are not Step material and can be archived (reversible).")}</p>
+    <details class="trgd"><summary>${T2("Ver por disciplina","By course")}</summary><table class="trgt"><thead><tr><th>${T2("Disciplina","Course")}</th><th class="n">${T2("Ficam","Keep")}</th><th class="n">${T2("Arquivar","Archive")}</th></tr></thead><tbody>${rows}</tbody></table></details>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn small primary" data-act="trgDo">${T2(`Arquivar as ${T.arch.length}`,`Archive ${T.arch.length}`)}</button>${na?`<button class="btn small" data-act="trgUndo">${T2(`Desarquivar ${na}`,`Unarchive ${na}`)}</button>`:""}</div></div>`; }
+function trgDo(){ const T=triageList(), t=now(); S.prog.arch=S.prog.arch||{}; for(const q of T.arch) S.prog.arch[q.id]={on:true,ts:t}; saveProg(); toast(T2(`${T.arch.length} revisões arquivadas`,`${T.arch.length} archived`)); render(); }
+function trgUndo(){ const t=now(); for(const id of archIds()) S.prog.arch[id]={on:false,ts:t}; saveProg(); toast(T2("Revisões desarquivadas","Unarchived")); render(); }
+// questões do UWorld ligadas a uma lista de questões (ponte). Competência compartilhada pesa mais; erro na lista pesa o dobro.
+function bridgeIds(src,n,used){ used=used||new Set(); const X=cxState(), w=new Map(), srcQ=src.map(i=>S.qs.get(i)).filter(q=>q&&q.discipline!=="usmle"); if(!srcQ.length) return [];
+  if(X) for(const q of srcQ){ const cs=X.G.qc.get(q.id); if(!cs) continue; const r=rec(q.id), k=r&&!r.ok?2:1; cs.forEach((c,i)=>w.set(c,(w.get(c)||0)+k*(i?0.6:1))); }
+  const words=new Set(); for(const q of srcQ) for(const t of (q.tags?.en||[])) pkToks(t).forEach(x=>words.add(x));
+  const tops=new Set(srcQ.map(q=>UW_MAP[q.discipline]).filter(Boolean)); const sc=[];
+  for(const q of uwPool()){ if(used.has(q.id)) continue; let s=0, link=false; const cs=X&&X.G.qc.get(q.id);
+    if(cs) for(const c of cs){ const x=w.get(c); if(x){ s+=3*x; link=true; } }
+    if(tops.has(q.topic)){ let m=0; for(const t of (q.tags?.pt||[]).concat(q.sub?[q.sub.replace(/-/g," ")]:[])) for(const x of pkToks(t)) if(words.has(x)) m++; if(m){ s+=m; link=true; } }
+    if(!link) continue; const r=rec(q.id); s+=!r?1.5:(!r.ok?0.5:-2); s+=(priOf(q)-2)*0.3; sc.push([s,q.id]); }
+  sc.sort((a,b)=>b[0]-a[0]||(a[1]<b[1]?-1:1)); return sc.slice(0,n).map(x=>x[1]); }
+// plano da sessão de bolso (determinístico: o cartão do Início mostra a mesma sessão que abre)
+function pocketPlan(){ const end=startOfDay(now())+DAY, today=startOfDay(now()), steps=curMode()==="steps", used=new Set(), G={warm:[],rev:[],err:[],ess:[],step:[]};
+  const E=new Set(); if(!steps) for(const d of allDiscs()) for(const e of d.exams||[]){ if(PL().hide[exKey(d,e)]) continue; const t=planExDate(d,e); if(t!=null&&t>=today&&t<=today+21*DAY) E.add(d.id); }
+  const inE=q=>E.size&&E.has(q.discipline)?1:0;
+  const keep=q=>steps?q.discipline==="usmle":!(semEnded(discById(q.discipline))&&!stepWorthy(q)); // semestre encerrado: só o que vale para o Step
+  const seen=Object.entries(S.prog.q||{}).map(([id,r])=>({q:S.qs.get(id),r})).filter(x=>x.q&&x.r&&!x.q.off&&!isArch(x.q.id)&&keep(x.q));
+  const due=seen.filter(x=>x.r.due!=null&&x.r.due<end);
+  const X=cxState(), wk=q=>{ const cs=X&&X.G.qc.get(q.id); if(!cs) return null; let m=1; for(const c of cs){ const s=X.M.get(c); if(s&&s.status!=="novo") m=Math.min(m,s.m); } return m; };
+  const tUsed=new Map(); // variedade: no máximo 1 questão por tema e 2 por disciplina (mais no enchimento final)
+  const take=(list,k,n,rev,per)=>{ per=per||1; let c=0; for(const x of list){ if(c>=n) break; const q=x.q||x; if(!q||used.has(q.id)) continue; const tk=q.discipline+"|"+q.topic; const dk="d:"+q.discipline; if(k!=="step"&&((tUsed.get(tk)||0)>=per||(tUsed.get(dk)||0)>=per+1)) continue; used.add(q.id); tUsed.set(tk,(tUsed.get(tk)||0)+1); tUsed.set(dk,(tUsed.get(dk)||0)+1); G[k].push({id:q.id,tag:k,rev}); c++; } return c; };
+  const pri=(a,b)=>priOf(b.q)-priOf(a.q);
+  take(due.filter(x=>x.r.ok).sort((a,b)=>inE(b.q)-inE(a.q)||pri(a,b)||(a.r.ts-b.r.ts)||(a.q.id<b.q.id?-1:1)),"warm",2,true);
+  const revs=due.map(x=>Object.assign({w:wk(x.q)??(x.r.ok?0.6:0.3)},x)).sort((a,b)=>inE(b.q)-inE(a.q)||a.w-b.w||pri(a,b)||(a.r.due-b.r.due)||(a.q.id<b.q.id?-1:1));
+  take(revs,"rev",3,true);
+  take(seen.filter(x=>!x.r.ok&&x.r.ts<now()-2*DAY).sort((a,b)=>inE(b.q)-inE(a.q)||pri(a,b)||(a.r.ts-b.r.ts)),"err",1,true);
+  if(E.size) take([...S.qs.values()].filter(q=>E.has(q.discipline)&&!rec(q.id)&&!q.off&&q.standard==="ufpr"&&priOf(q)===3&&q.origin==="real").sort((a,b)=>((b.exam||"").split("·").length-(a.exam||"").split("·").length)||(a.id<b.id?-1:1)),"ess",1,false);
+  const nUw=steps?3:E.size?1:2;
+  const base=[...G.rev,...G.err,...G.warm].map(x=>x.id);
+  const br=bridgeIds(base,nUw+2,used).filter(id=>!used.has(id)).slice(0,nUw);
+  take(br.map(id=>S.qs.get(id)),"step",nUw,false);
+  if(G.step.length<nUw){ const tops=new Set(seen.map(x=>UW_MAP[x.q.discipline]).filter(Boolean)); take(uwPool().filter(q=>!rec(q.id)&&(!tops.size||tops.has(q.topic))).sort((a,b)=>priOf(b)-priOf(a)||(a.id<b.id?-1:1)),"step",nUw-G.step.length,false); }
+  const n=()=>Object.values(G).reduce((s,a)=>s+a.length,0);
+  if(n()<POCKET_N) take(revs,"rev",POCKET_N-n(),true,2);
+  if(n()<POCKET_N) take(due,"warm",POCKET_N-n(),true,2);
+  if(n()<POCKET_N&&!steps) take(prioSort(ctxQs().filter(q=>!rec(q.id))),"ess",POCKET_N-n(),false,9);
+  if(n()<POCKET_N) take(uwPool().filter(q=>!rec(q.id)).sort((a,b)=>priOf(b)-priOf(a)||(a.id<b.id?-1:1)),"step",POCKET_N-n(),false);
+  // ordem: aquecimento primeiro; depois alterna revisão, Step, essencial e erro
+  const out=G.warm.slice(), Q=[G.rev,G.step,G.ess,G.err].map(a=>a.slice()); while(Q.some(a=>a.length)) for(const a of Q) if(a.length) out.push(a.shift());
+  return out.slice(0,POCKET_N); }
+function pkTagName(k){ return ({warm:T2("Aquecimento","Warm-up"),rev:T2("Revisão","Review"),err:T2("Erro antigo","Old miss"),ess:T2("Essencial ★★★","Essential ★★★"),step:"Step 1"})[k]||""; }
+function pkSummary(P){ const c=k=>P.filter(x=>x.tag===k).length, parts=[];
+  if(c("warm")) parts.push(`${c("warm")} ${T2("de aquecimento","warm-up")}`); const r=c("rev")+c("err"); if(r) parts.push(`${r} ${T2(r===1?"revisão":"revisões",r===1?"review":"reviews")}`);
+  if(c("ess")) parts.push(`${c("ess")} ${T2(c("ess")===1?"essencial nova":"essenciais novas","new essential")}`); if(c("step")) parts.push(`${c("step")} ${T2("do Step 1","Step 1")}`); return parts.join(" · "); }
+function pocketHTML(){ let P; try{ P=pocketPlan(); }catch(_){ return ""; } if(P.length<3) return "";
+  return `<button type="button" class="panel pocket" data-act="pocket"><span class="pk-i" aria-hidden="true">⏱</span><span class="pk-t"><b>${T2("Sessão de bolso · 5 minutos","Pocket session · 5 minutes")}</b><small>${P.length} ${T2("questões","questions")}: ${esc(pkSummary(P))}</small></span><span class="go">${CHEV}</span></button>`; }
+function startPocket(boot){ const P=pocketPlan(); if(!P.length) return toast(T2("Nada para a sessão de bolso ainda","Nothing for a pocket session yet"));
+  const L=P.map(x=>S.qs.get(x.id)).filter(Boolean); S.fcDeck=null; S.setup=null; S.tuB=null;
+  S.session=buildSession("study",L,Object.assign(defaultSetup(),{mode:"study",count:0,order:"seq",shuffleO:true}));
+  const tag=new Map(P.map(x=>[x.id,x])); S.session.items.forEach(it=>{ const x=tag.get(it.id); if(x){ it.pk=x.tag; if(x.rev) it.rev=1; } }); S.session.from="pocket";
+  if(boot){ S.view="study"; return; } go("study"); window.scrollTo({top:0}); }
+function bridgeGo(ids){ const L=(ids||[]).map(i=>S.qs.get(i)).filter(Boolean); if(!L.length) return toast(tr("none")); S.fcDeck=null; S.setup=null; S.tuB=null;
+  S.session=buildSession("study",L,Object.assign(defaultSetup(),{mode:"study",count:0,order:"seq",shuffleO:true})); S.session.from="bridge"; S.session.items.forEach(it=>it.pk="step"); go("study"); window.scrollTo({top:0}); }
+function pkCrumb(s){ const it=s.items[s.i];
+  return `<nav class="tucrumb pkcrumb" aria-label="${T2("Sessão de bolso","Pocket session")}"><span class="tcc">${s.from==="bridge"?"🌉 "+T2("Ponte para o Step 1","Bridge to Step 1"):"⏱ "+T2("Sessão de bolso","Pocket session")}</span>${it&&it.pk&&s.from==="pocket"?`<span class="tcs">·</span><span class="pktag pk-${it.pk}">${esc(pkTagName(it.pk))}</span>`:""}</nav>`; }
+function bridgeHTML(s){ if(!s||s.from==="pocket"||s.from==="bridge"||s.std==="usmle") return ""; if(!s.bridge){ const src=s.items.filter(it=>it.pick!==null).map(it=>it.id); s.bridge=src.length?bridgeIds(src,3):[]; }
+  if(!s.bridge.length) return ""; const top=[...new Set(s.bridge.map(id=>S.qs.get(id)).filter(Boolean).map(q=>topicName(q.discipline,q.topic)))].join(", ");
+  return `<div class="panel bridge"><div class="eyebrow">🌉 ${T2("Ponte para o Step 1","Bridge to Step 1")}</div><p class="lede" style="font-size:13.5px;margin:4px 0 10px">${plur(s.bridge.length,T2("questão","question"),T2("questões","questions"))} ${T2("do UWorld sobre o mesmo assunto, enquanto ele está fresco","from UWorld on the same subject, while it's fresh")}${top?` · ${esc(top)}`:""}.</p><button class="btn small primary" data-act="bridgeGo">▶ ${T2(`Fazer ${s.bridge.length} do UWorld`,`Do ${s.bridge.length} from UWorld`)}</button></div>`; }
+function pocketEndHTML(s){ const tops=new Map(); for(const it of s.items){ const q=S.qs.get(it.id); if(!q||it.pick===null) continue; const k=q.discipline+"|"+q.topic; const o=tops.get(k)||{n:topicName(q.discipline,q.topic),d:q.discipline,ok:0,bad:0}; if(it.pick===q.correct) o.ok++; else o.bad++; tops.set(k,o); }
+  if(!tops.size) return ""; return `<div class="panel"><div class="eyebrow">${T2("O que você reforçou","What you reinforced")}</div><div class="pkdone">${[...tops.values()].map(o=>`<span class="tag${o.bad?" bad":""}">${ddot(discById(o.d))}${esc(o.n)}${o.bad?" · ✗":" · ✓"}</span>`).join("")}</div></div>`; }
+
 /* ---------- HOME (painel "o que fazer agora") ---------- */
 function vHome(v){
   const mqs=modeQs(); const steps=curMode()==="steps";
@@ -2268,6 +2382,7 @@ function vHome(v){
    <div class="dcol">
      ${heroHTML(mqs)}
      ${contHTML()}
+     ${pocketHTML()}
      ${todayHTML()}
      ${errorsHTML(mqs)}
      ${tutorHomeHTML()}${cxHomeHTML()}${planHomeHTML()}
@@ -2358,7 +2473,7 @@ function vPlayer(v){
   const reveal = s.mode==="study" && it.pick!==null;
   if(it.t0==null && it.pick===null) it.t0=now();
   const pb0=$("#view .qlbody"), keep=pb0?{id:pb0.dataset.l,top:pb0.scrollTop}:null, oldPane=$("#view .qgrid.l3 .qlesson");
-  v.innerHTML = `${s.from==="tutor"&&S.tuB!=null?tuCrumb(`${tr("q")} ${s.i+1}/${s.items.length}`):s.from==="cx"?cxCrumb(s):""}
+  v.innerHTML = `${s.from==="tutor"&&S.tuB!=null?tuCrumb(`${tr("q")} ${s.i+1}/${s.items.length}`):s.from==="cx"?cxCrumb(s):(s.from==="pocket"||s.from==="bridge")?pkCrumb(s):""}
    <div class="qtop qtop-nav"><button class="btn icon qtn" data-act="prev" ${s.i===0?"disabled":""} aria-label="${tr("prev")}">←</button>
      <span class="qnum"><span class="qw">${tr("q")} </span>${s.i+1} ${tr("of")} ${s.items.length}</span>
      ${s.i<s.items.length-1 ? `<button class="btn qtn${ (reveal || (s.mode==="sim"&&it.pick!==null)) ? " primary":""}" data-act="next">${tr("next")} →</button>`
@@ -2644,7 +2759,10 @@ function vResult(v){
   const ans=s.items.filter(it=>it.pick!==null).length, bad=ans-ok, secs=s.secs ?? (now()-s.t0)/1000;
   const sim=!s.end; // simulado mantém o cabeçalho de nota; lista de estudo ganha os próximos passos
   let head, acts;
-  if(sim){
+  if(s.from==="pocket"){
+    head=`<div class="eyebrow">⏱ ${T2("Sessão de bolso feita","Pocket session done")}</div><h1>${ok}/${ans||n} ${T2("certas","correct")}${ans?` · ${Math.round(100*ok/ans)}%`:""}</h1><p class="lede">${ans<n?T2(`${n-ans} sem resposta · `,`${n-ans} unanswered · `):""}${tr("time")}: ${fmtTime(secs)}</p>`;
+    acts=`<button class="btn primary" data-act="pocket">⏱ ${T2("Mais 5 minutos","5 more minutes")}</button>${bad?`<button class="btn" data-act="endWrong">↺ ${T2(`Refazer as erradas · ${bad}`,`Redo the missed · ${bad}`)}</button>`:""}<button class="btn ghost" data-nav="home">${T2("Início","Home")}</button>`;
+  } else if(sim){
     head=`<div class="eyebrow">${tr("simDone")}</div><h1>${ok}/${n} · ${Math.round(100*ok/n)}%</h1><p class="lede">${tr("time")}: ${fmtTime(secs)} · ${fmtTime(secs/n)}/${set().lang==="en"?"question":"questão"}</p>`;
     acts=`${s.from==="cx"?`<button class="btn primary" data-nav="mapa">🧠 ${T2("Voltar às competências","Back to competencies")}</button>`:s.exam?`<button class="btn primary" data-act="endExams">📄 ${T2("Voltar às provas","Back to exams")}</button>`:`<button class="btn primary" data-act="newSession">${tr("newSession")}</button>`}<button class="btn" data-nav="home">${tr("backHome")}</button>`;
   } else {
@@ -2675,6 +2793,7 @@ function vResult(v){
   v.innerHTML = `
    <div>${head}</div>
    <div class="row endacts" style="flex-wrap:wrap;gap:8px">${acts}</div>
+   ${s.from==="pocket"?pocketEndHTML(s):bridgeHTML(s)}
    ${sqWrongHTML(s)}
    <div class="panel"><h2>${tr("reviewList")}</h2><div class="list">${s.items.map((it,i)=>{ const q=S.qs.get(it.id); if(!q) return ""; const c=content(q).c; const good=it.pick===q.correct; return `
      <button type="button" class="li" data-act="reviewItem" data-i="${i}"><span class="t">${i+1}. ${safe(c.stem)}</span><span class="st ${it.pick===null?"no":good?"ok":"bad"}">${it.pick===null?"—":good?"✓":"✗"}</span>
@@ -3828,6 +3947,7 @@ function vReview(v){
   v.innerHTML = `
    ${revSeg()}
    <div><div class="eyebrow">${esc(scopeLabel())}</div><h1>${tr("reviewTitle")}</h1><p class="lede">${tr("reviewLede")}</p></div>
+   ${triageHTML()}
    ${scopeChips()}
    <div class="due dc" style="--dc:${discColor(curDisc())}"><div><div class="eyebrow">${tr("dueToday")}</div><div class="big">${due.length}</div></div>${due.length?`<button class="btn primary" data-act="startReview">${tr("reviewStart")}</button>`:""}</div>
    ${due.length?"":`<p class="lede">${tr("dueNone")}</p>`}
@@ -4551,7 +4671,7 @@ document.addEventListener("click", async e=>{
   const dsg=e.target.closest("[data-dsg]"); if(dsg){ dwSet(dsg.dataset.q,{g:dsg.dataset.dsg}); }
   const pk=e.target.closest("[data-pick]"); if(pk && !pk.disabled){ const s=S.session; if(!s) return; if(s.scroll&&!s.done){ const sec=pk.closest(".sq"); if(sec) sqPick(sec,Number(pk.dataset.pick)); return; } const it=s.items[s.i]; const q=S.qs.get(it.id); const p=Number(pk.dataset.pick);
      const y0=pk.getBoundingClientRect().top, keep=()=>pickKeep(y0,()=>$('#view [data-pick="'+p+'"]'));
-     if(s.mode==="study"){ it.pick=p; record(q,p,{rev:s.kind==="review", ms:it.t0?now()-it.t0:null}); render(); keep(); }
+     if(s.mode==="study"){ it.pick=p; record(q,p,{rev:s.kind==="review"||!!it.rev, ms:it.t0?now()-it.t0:null}); render(); keep(); }
      else { it.pick=p; render(); keep(); }
      return; }
   const sl=e.target.closest("[data-setl]"); if(sl){ set().lang=sl.dataset.setl; saveProg(); render(); openSettings(); return; }
@@ -4716,6 +4836,11 @@ document.addEventListener("click", async e=>{
   if(act==="dashTile"){ set().disc=a.dataset.d; if(a.dataset.t){ set().topic=a.dataset.t; } else set().topic=null; set().sub=""; S.session=null; S.fcDeck=null; S.setup=null; S.studyTab="build"; saveProg(); return go("study"); }
   if(act==="stepDate"){ e.preventDefault(); return openStepDate(); }
   if(act==="stepDateSave"){ const v1=$("#sdS1")?.value||"", v2=$("#sdS2")?.value||""; set().stepDate={s1:v1||undefined,s2:v2||undefined}; saveProg(); closeSheet(); return render(); }
+  if(act==="pocket") return startPocket();
+  if(act==="bridgeGo") return bridgeGo(S.session&&S.session.bridge);
+  if(act==="trgDo") return trgDo();
+  if(act==="trgUndo") return trgUndo();
+  if(act==="trgGo") return go("review");
   if(act==="startReview"){ const due=dueQs(); if(!due.length) return; S.session=buildSession("review",prioSort(shuffle(due)),{mode:"study",count:0,order:"seq",shuffleO:true}); return go("review"); }
   if(act==="next"){ const s=S.session; s.i=Math.min(s.i+1,s.items.length-1); annOpenNext(s); render(); window.scrollTo({top:0}); return; }
   if(act==="prev"){ const s=S.session; s.i=Math.max(0,s.i-1); annOpenNext(s); render(); window.scrollTo({top:0}); return; }
@@ -5200,6 +5325,8 @@ function lprogUpd(){ let fixed=false;
 
 async function boot(){
   await cacheLoad(); applyTheme(); posRestore();
+  // atalho do ícone (manifest "shortcuts"): ?go=pocket abre direto a sessão de bolso
+  try{ if(new URLSearchParams(location.search).get("go")==="pocket"){ history.replaceState(null,"",location.pathname+"#study"); if(S.qs.size) startPocket(true); } }catch(_){}
   const h=(location.hash||"").slice(1); if(["home","tutor","mapa","plan","study","review","cards","stats","bank"].includes(h)&&h!==S.view){ S.view=h; S.tuB=null; }
   try{ if(!history.state||history.state.v!==S.view) history.replaceState({v:S.view},"","#"+S.view); }catch(e){}
   S.downloads=true; // enables the export button (plain browser download)

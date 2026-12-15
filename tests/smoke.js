@@ -243,6 +243,44 @@ function fixture(){
       const t=await p.evaluate(()=>[TU().msg.t, tutorSum(tutorPlan()).n, mergeProg({settings:{}},S.prog).tutor.msg.t]); if(t[0]!=="plantão amanhã"||t[1]!==2||t[2]!==t[0]) throw new Error("tutor: "+JSON.stringify(t));
       const ov=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth); if(ov>0) throw new Error("transborda "+ov+"px");
       await p.click('[data-act="tutorNotesRev"]'); await p.evaluate(()=>{ S.tutor={}; S.session=null; go("tutor"); }); });
+    await step("sessão de bolso, ponte para o Step 1 e triagem", async()=>{
+      const r=await p.evaluate(async()=>{ const o={}; S.session=null; S.fcDeck=null;
+        if(!discById("usmle")) S.catalog.disciplines.push({id:"usmle",name:{pt:"USMLE · UWorld",en:"USMLE"},exams:[{id:"UW",name:{pt:"UWorld",en:"UWorld"}}],topics:[{id:"cardiologia",name:{pt:"Cardiologia",en:"Cardiology"}}]});
+        for(let i=0;i<5;i++){ const L={stem:`UWorld fictícia ${i}`,opts:[0,1,2,3,4].map(j=>({t:`Opção ${j}`,why:j===0?"<b>Correta.</b>":"Errada."})),peg:"",src:"Fixture"};
+          S.qs.set(`uw-c-${i}`,{id:`uw-c-${i}`,discipline:"usmle",topic:"cardiologia",sub:"heart-failure",standard:"usmle",step:"Step 1",origin:"authored",pri:3,us:1,correct:0,tags:{pt:[i<3?"Fixture concept":"Outro assunto"],en:["UWorld 2024"]},i18n:{en:L},reviewed:true,order:i+1}); }
+        const src=[...S.qs.values()].filter(q=>q.discipline==="da"&&q.topic==="t1"&&q.standard==="ufpr"); src.forEach(q=>{ q.tags={pt:["Conceito fictício"],en:["Fixture concept"]}; });
+        UW_MAP.da="cardiologia"; UW_MAP.db="cardiologia";
+        // triagem: db é do 4º período (anterior ao 5º) → encerrada; metade vale para o Step (us=1)
+        const dbq=[...S.qs.values()].filter(q=>q.discipline==="db"&&q.standard==="ufpr"); dbq.forEach((q,i)=>{ q.us=i%2; S.prog.q[q.id]={n:1,nOk:0,ok:false,first:false,due:Date.now()-2*86400000,ts:Date.now()-5*86400000}; });
+        const T=triageList(); o.keep=T.keep.length; o.arch=T.arch.length; o.dbDue=dbq.length;
+        S.view="review"; render(); o.trgPanel=!!document.querySelector(".trg [data-act=trgDo]");
+        document.querySelector(".trg [data-act=trgDo]").click(); o.archived=archIds().length; o.dueAfter=dueQs().filter(q=>q.discipline==="db"&&!q.us).length;
+        o.undoBtn=!!document.querySelector('[data-act="trgUndo"]');
+        // sessão de bolso
+        const P=pocketPlan(); o.n=P.length; o.tags=P.map(x=>x.tag); o.noArch=P.every(x=>!isArch(x.id)); o.step=P.filter(x=>x.tag==="step").map(x=>x.id);
+        S.view="home"; render(); o.card=!!document.querySelector(".pocket[data-act=pocket]"); o.cardTxt=document.querySelector(".pocket small")?.textContent||"";
+        document.querySelector(".pocket").click(); await new Promise(r=>setTimeout(r,50));
+        const s=S.session; o.from=s&&s.from; o.view=S.view; o.items=s&&s.items.length; o.crumb=!!document.querySelector(".pkcrumb"); o.revFlag=s.items.filter(it=>it.rev).length;
+        const ev0=(S.prog.ev||[]).length;
+        for(let k=0;k<s.items.length;k++){ const it=s.items[k], q=S.qs.get(it.id); s.i=k; render(); const btn=document.querySelector('#view [data-pick="0"]'); if(!btn){ o.noBtn=(o.noBtn||0)+1; continue; } btn.click(); }
+        o.revEv=(S.prog.ev||[]).slice(ev0).filter(e=>e[3]).length;
+        s.done=true; s.end=true; render(); const v=document.getElementById("view"); o.endPocket=/Sessão de bolso feita/.test(v.textContent); o.more=!!v.querySelector('[data-act="pocket"]'); o.reinf=/O que você reforçou/.test(v.textContent);
+        // ponte ao fim de uma lista da UFPR
+        S.session=buildSession("study",src.slice(0,3),Object.assign(defaultSetup(),{mode:"study",count:0,order:"seq"})); S.session.items.forEach(it=>it.pick=1); S.session.done=true; S.session.end=true; go("study"); render();
+        o.bridge=!!document.querySelector(".panel.bridge [data-act=bridgeGo]"); o.bridgeIds=(S.session.bridge||[]).slice();
+        document.querySelector(".panel.bridge [data-act=bridgeGo]")?.click(); o.bFrom=S.session&&S.session.from; o.bAll=S.session&&S.session.items.every(it=>S.qs.get(it.id).discipline==="usmle");
+        // desfazer a triagem
+        S.session=null; S.view="review"; render(); document.querySelector('[data-act="trgUndo"]').click(); o.archAfterUndo=archIds().length;
+        // sincronização: arch sobrevive à mescla
+        const m=syncMerge({arch:{a:{on:true,ts:2}}},{arch:{a:{on:false,ts:1},b:{on:true,ts:1}}},true); o.merge=m.arch.a.on&&m.arch.b.on;
+        return o; });
+      const bad=[]; if(!(r.keep>0&&r.arch>0)) bad.push("triagem "+r.keep+"/"+r.arch); if(!r.trgPanel) bad.push("sem painel de triagem"); if(r.archived!==r.arch) bad.push("arquivadas "+r.archived); if(r.dueAfter) bad.push("arquivada ainda vencida");
+      if(!r.undoBtn) bad.push("sem desfazer"); if(r.n<5) bad.push("plano curto "+r.n); if(!r.noArch) bad.push("bolso com arquivada"); if(!r.step.length) bad.push("sem Step no bolso");
+      if(!r.card||!/questões/.test(r.cardTxt)) bad.push("cartão "+r.cardTxt); if(r.from!=="pocket"||r.view!=="study"||r.items!==r.n) bad.push("abrir "+r.from+"/"+r.view+"/"+r.items); if(!r.crumb) bad.push("sem cabeçalho");
+      if(r.noBtn) bad.push("sem alternativa "+r.noBtn); if(r.revEv!==r.revFlag) bad.push("revisão no registro "+r.revEv+"/"+r.revFlag); if(!r.endPocket||!r.more||!r.reinf) bad.push("fim do bolso");
+      if(!r.bridge||r.bridgeIds.length<1||r.bridgeIds.some(id=>!/^uw-c-[012]$/.test(id))) bad.push("ponte "+JSON.stringify(r.bridgeIds)); if(r.bFrom!=="bridge"||!r.bAll) bad.push("sessão da ponte");
+      if(r.archAfterUndo!==0) bad.push("desfazer "+r.archAfterUndo); if(!r.merge) bad.push("mescla arch");
+      if(bad.length) throw new Error(bad.join("; ")+" "+JSON.stringify(r)); });
     await step("tutor como módulo (voltar)", async()=>{
       const back=async()=>{ await p.evaluate(()=>history.back()); await p.waitForTimeout(150); };
       const at=()=>p.evaluate(()=>`${S.view}:${S.tuB}`);
@@ -250,7 +288,8 @@ function fixture(){
       await p.evaluate(()=>{ S.session=null; S.fcDeck=null; const d=dayKey(new Date()), ids=[...S.qs.keys()].filter(k=>k.startsWith("da-t3-ufpr")); ids.forEach(k=>delete S.prog.q[k]);
         S.tutor={"tutor:plano":{id:"tutor:plano",kind:"tutor",date:d,generated:new Date(Date.now()-3600000).toISOString(),msg:"Plano",blocks:[{type:"study",title:"Bloco A",why:"Porque sim.",min:10,qids:ids.slice(0,2)},{type:"study",title:"Bloco B",min:10,qids:ids.slice(2,4)},{type:"lesson",title:"Lição",min:5,lesson:"lesson:da:t1"}]}}; go("home"); });
       await p.waitForTimeout(100);
-      await p.click('.contbtn'); await want("study:0","Continuar da Início");
+      // a Trilha ★★★ pode passar à frente do Tutor quando a prova fictícia cai perto da data do teste: abre o bloco do Tutor pela própria recomendação
+      await p.evaluate(()=>document.querySelector('.recbox [data-act="tutorBlock"]').click()); await want("study:0","Continuar da Início");
       if(!(await p.$(".tucrumb"))) throw new Error("sem cabeçalho do módulo na questão");
       if(!(await p.$('#tabs [data-nav="tutor"][aria-current="page"]'))) throw new Error("aba Tutor não marcada na sessão");
       await back(); await want("tutor:0","voltar da questão → bloco"); if(!(await p.$("ol.tbq"))||!(await p.evaluate(()=>!!S.session))) throw new Error("bloco sem lista ou perdeu a sessão");

@@ -2081,7 +2081,7 @@ function topicPickBody(){ const d=curDisc(); if(!d) return null; const t=curTopi
   const grp=(label,inner,open,a)=>`<details class="pg" ${open?"open":""}><summary><span>${esc(label)}</span><small>${a.n} q${a.due?` · ${a.due} ${en?"due":"p/ hoje"}`:""}</small></summary>${inner}</details>`;
   if(d.id==="usmle"&&curPer()==="usmle"){ body=(d.topics||[]).map(row).join(""); n=(d.topics||[]).length; }
   else if(exs.length){
-    for(const ex of exs){ const tps=(d.topics||[]).filter(x=>ex.all?false:x.exam===ex.id); const ids=ex.all?(d.topics||[]).map(x=>x.id):tps.map(x=>x.id); const a=sum(ids);
+    for(const ex of exs){ const tps=(d.topics||[]).filter(x=>x.exam===ex.id); /* prova "todas" (ex.: PG do 6º) também lista os temas marcados nela */ const ids=ex.all?(d.topics||[]).map(x=>x.id):tps.map(x=>x.id); const a=sum(ids);
       const all=pickRow("pickTopic","exam:"+ex.id,"▸ "+nm(ex)+" · "+(en?"all topics":"todos os temas"),a,{cur:t&&t.id==="exam:"+ex.id});
       const open=!t||t.id==="exam:"+ex.id||tps.some(x=>x.id===t.id)||exs.length===1;
       body+=grp(nm(ex),all+tps.map(row).join(""),open,a); }

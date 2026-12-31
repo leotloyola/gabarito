@@ -626,7 +626,7 @@ function fixture(){
     await step("busca só o que mudou ao voltar ao app", async()=>{
       const r=await p.evaluate(async()=>{ const saved={SB,qs:S.qs,ls:S.lessons,tu:S.tutor,meta:S.qsMeta,uid:S.uid,prog:S.prog,cat:S.catalog,ft:S.qsFetchT}; const log=[];
         const rows=[{id:"zz-1",data:{discipline:"da",topic:"t1",i18n:{pt:{stem:"Q1",opts:[{t:"a",why:""}]}},correct:0},updated_at:"2026-01-01T00:00:00+00:00"},{id:"zz-2",data:{discipline:"da",topic:"t1",i18n:{pt:{stem:"Q2",opts:[{t:"a",why:""}]}},correct:0},updated_at:"2026-01-02T00:00:00+00:00"}];
-        const tbl=name=>{ const st={name,gte:null,eq:null}; const api={select(){return api;}, gte(c,v){st.gte=v;return api;}, eq(){return api;}, order(){return api;},
+        const tbl=name=>{ const st={name,gte:null,eq:null}; const api={select(){return api;}, gte(c,v){st.gte=v;return api;}, eq(){return api;}, neq(){return api;}, order(){return api;},
           range(a,b){ log.push(name+(st.gte?" gte "+st.gte:"")); const d=name==="questions"?rows.filter(x=>!st.gte||x.updated_at>=st.gte).slice(a,b+1):[]; return Promise.resolve({data:d,error:null}); },
           maybeSingle(){ log.push(name); return Promise.resolve({data:name==="catalog"?{data:S.catalog}:null,error:null}); }}; return api; };
         SB={from:tbl,auth:{}}; S.uid="u-test"; S.qs=new Map(); S.qsMeta=null; S.qsFetchT=0; posDone=true;

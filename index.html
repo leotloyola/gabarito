@@ -1449,13 +1449,44 @@ const IDB={ db:null,
   async get(k){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction("kv").objectStore("kv").get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>rej(t.error); }); },
   async set(k,v){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction("kv","readwrite"); tx.objectStore("kv").put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); } };
 function applyContent(c){ if(!c) return; if(c.meta) S.qsMeta=c.meta; if(c.catalog) S.catalog=c.catalog; if(c.qs) c.qs.forEach(q=>S.qs.set(q.id,q)); if(c.lessons) c.lessons.forEach(l=>S.lessons.set(l.id,l)); if(c.tutor) S.tutor=c.tutor; }
+/* 31/12/2026: cópia local por disciplina ("qs:<disc>"), lições/tutor em "lessons"; grava só o que mudou.
+   Banco MED ("qs:banco") só é lido/baixado quando ele escolhe Banco ou Tudo. */
+const BANCO={on:false,p:null};
+function qDisc(q){ return q.standard==="banco"?"banco":(q.bd||q.discipline||"_"); }
+let QD=new Set(); function qsDirty(k){ QD.add(k); }
+function bancoWanted(){ const st=set().std; return st==="banco"||st==="tudo"||S.srch?.f?.std==="banco"||S.srch?.f?.std==="tudo"; }
 async function cacheLoad(){
-  try{ applyContent(await IDB.get("content")); const pr=await IDB.get("prog"); if(pr) S.prog=mergeProg(S.prog,pr); }catch(e){}
+  try{ const pr=await IDB.get("prog"); if(pr) S.prog=mergeProg(S.prog,pr); }catch(e){} // antes do conteúdo: Banco depende do padrão escolhido
+  try{ const c=await IDB.get("content");
+    if(c&&c.v===2){ if(c.meta) S.qsMeta=c.meta; if(c.catalog) S.catalog=c.catalog; BANCO.on=bancoWanted();
+      const ks=(c.discs||[]).filter(d=>d!=="banco"||BANCO.on), parts=await Promise.all(["lessons",...ks.map(d=>"qs:"+d)].map(k=>IDB.get(k).catch(()=>null)));
+      const L=parts[0]; if(L){ (L.lessons||[]).forEach(l=>S.lessons.set(l.id,l)); if(L.tutor) S.tutor=L.tutor; } parts.slice(1).forEach(a=>(a||[]).forEach(q=>S.qs.set(q.id,q))); }
+    else if(c){ applyContent(c); qsDirty("*"); cacheSave(); } // formato antigo (um bloco só): divide uma vez
+  }catch(e){}
   // migração do cache antigo (localStorage) — uma vez
-  try{ const old=JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(old){ if(!S.qs.size) applyContent(old); if(old.prog&&!Object.keys(S.prog.q).length) S.prog=mergeProg(S.prog,old.prog); localStorage.removeItem(LS_KEY); cacheSave(); } }catch(e){}
+  try{ const old=JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(old){ if(!S.qs.size) applyContent(old); if(old.prog&&!Object.keys(S.prog.q).length) S.prog=mergeProg(S.prog,old.prog); localStorage.removeItem(LS_KEY); qsDirty("*"); cacheSave(); } }catch(e){}
 }
 let cacheTimer=null, progTimer=null;
-function cacheSave(){ clearTimeout(cacheTimer); cacheTimer=setTimeout(()=>{ IDB.set("content",{catalog:S.catalog, qs:[...S.qs.values()], lessons:[...S.lessons.values()], tutor:S.tutor||{}, meta:S.qsMeta||null}).catch(()=>{}); cacheSaveProg(); },400); }
+function cacheSave(){ clearTimeout(cacheTimer); cacheTimer=setTimeout(async()=>{ try{
+    const by=new Map(); for(const q of S.qs.values()){ const d=qDisc(q); if(!by.has(d)) by.set(d,[]); by.get(d).push(q); }
+    const old=await IDB.get("content").catch(()=>null), prev=old&&old.v===2?old.discs||[]:[], all=QD.has("*"), D=QD; QD=new Set();
+    // Banco não carregado neste aparelho: mantém o que já está guardado
+    const discs=[...new Set([...by.keys(),...(!BANCO.on&&prev.includes("banco")?["banco"]:[])])];
+    for(const [d,a] of by) if(all||D.has(d)||!prev.includes(d)) await IDB.set("qs:"+d,a);
+    for(const d of prev) if(!discs.includes(d)) await IDB.set("qs:"+d,[]);
+    if(all||D.has("L")||!old||old.v!==2) await IDB.set("lessons",{lessons:[...S.lessons.values()],tutor:S.tutor||{}});
+    await IDB.set("content",{v:2,catalog:S.catalog,meta:S.qsMeta||null,discs});
+  }catch(_){ } cacheSaveProg(); },400); }
+// baixa o Banco MED (do aparelho e depois do servidor); chamado ao escolher Banco/Tudo
+function ensureBanco(){ if(BANCO.on) return BANCO.p||Promise.resolve(); BANCO.on=true;
+  BANCO.p=(async()=>{ try{ toast(T2("Carregando o Banco MED…","Loading Banco MED…")); const a=await IDB.get("qs:banco").catch(()=>null); (a||[]).forEach(q=>S.qs.set(q.id,q));
+      if(S.dbState==="on"&&SB) await bancoPull(); render(); }catch(e){ console.warn("banco",e); } finally{ BANCO.p=null; } })(); return BANCO.p; }
+async function bancoPull(){ if(!SB) return; const M=S.qsMeta||{}, B=M.b||{}, tNow=Date.now(), have=[...S.qs.values()].some(q=>q.standard==="banco"), full=!have||!B.at||tNow-(B.full||0)>7*86400e3;
+  let from=0, maxAt=full?"":B.at; const seen=new Set();
+  for(;;){ let rq=SB.from("questions").select("id,data,updated_at").eq("discipline","banco"); if(!full) rq=rq.gte("updated_at",B.at); const r=await rq.order("id").range(from,from+999); if(r.error) throw r.error;
+    r.data.forEach(x=>{ if(x.updated_at&&x.updated_at>maxAt) maxAt=x.updated_at; const o=rowToQ(x); seen.add(o.id); S.qs.set(o.id,o); }); if(r.data.length<1000) break; from+=1000; }
+  if(full&&seen.size) for(const [k,q] of [...S.qs]) if(q.standard==="banco"&&!seen.has(k)) S.qs.delete(k);
+  if(full||seen.size) qsDirty("banco"); S.qsMeta=Object.assign({},S.qsMeta||{},{b:{at:maxAt||B.at||"",full:full?tNow:B.full}}); cacheSave(); }
 function cacheSaveProg(){ clearTimeout(progTimer); progTimer=setTimeout(()=>{ IDB.set("prog",JSON.parse(JSON.stringify(S.prog))).catch(()=>{}); },300); }
 function mergeStampedMap(a,b){ const out=Object.assign({},a||{}); for(const [k,v] of Object.entries(b||{})){ const old=out[k]; if(!old||(+v?.ts||0)>=(+old?.ts||0)) out[k]=v; } return out; }
 function mergeProg(base, p){ return {settings:Object.assign({},base.settings,p.settings||{}), q:p.q||{}, fc:p.fc||{}, log:p.log||{}, sims:p.sims||[], ev:p.ev||base.ev||[], reports:p.reports||base.reports||[], read:Object.assign({},base.read||{},p.read||{}), marked:mergeStampedMap(base.marked,p.marked), better:mergeStampedMap(base.better,p.better), annotations:mergeStampedMap(base.annotations,p.annotations), arch:mergeStampedMap(base.arch,p.arch), tutor:Object.assign({},base.tutor||{},p.tutor||{})}; }
@@ -2306,7 +2337,7 @@ function sourcesHTML(){ const steps=curMode()==="steps"; const ps=[...S.qs.value
       <div class="src off"><b>NBME / UWSA</b><span>${T2("simulados: em breve","practice exams: soon")}</span></div></div>`; }
   const c={ufpr:0,usmle:0,banco:0}; for(const q of ps) if(c[q.standard]!=null) c[q.standard]++; const em=discs().reduce((s,d)=>s+(d.topics||[]).filter(t=>(t.links||[]).length).length,0);
   const b=(std,lab,n)=>`<button type="button" class="src${set().std===std?" on":""}" data-std="${std}"><b>${lab}</b><span>${plur(n,T2("questão","question"),T2("questões","questions"))}</span></button>`;
-  return `<div class="srcs">${b("ufpr","UFPR",c.ufpr)}${b("banco","Banco MED",c.banco)}${b("all","UFPR + USMLE",c.ufpr+c.usmle)}${b("tudo",T2("Tudo","All"),c.ufpr+c.usmle+c.banco)}
+  return `<div class="srcs">${b("ufpr","UFPR",c.ufpr)}${BANCO.on||c.banco?b("banco","Banco MED",c.banco):`<button type="button" class="src" data-std="banco"><b>Banco MED</b><span>${T2("toque para carregar","tap to load")}</span></button>`}${b("all","UFPR + USMLE",c.ufpr+c.usmle)}${b("tudo",T2("Tudo","All"),c.ufpr+c.usmle+c.banco)}
     <div class="src off"><b>EMED</b><span>${em} ${T2(em===1?"tema com material":"temas com material",em===1?"topic with material":"topics with material")}</span></div></div>`; }
 function discListHTML(){ const steps=curMode()==="steps"; const cnt=new Map(); for(const q of S.qs.values()){ if(!stdOk(q)) continue; const k=steps?q.topic:q.discipline; cnt.set(k,(cnt.get(k)||0)+1); }
   const rows=steps? discs().flatMap(d=>(d.topics||[]).map(t=>({d:d.id,t:t.id,lab:nm(t),n:cnt.get(t.id)||0,c:discColor(d)}))) : discs().map(d=>({d:d.id,t:"",lab:nm(d),n:cnt.get(d.id)||0,c:discColor(d)}));
@@ -4162,7 +4193,7 @@ async function translateQ(id, btn){
     const tags=Array.isArray(out.tags)?out.tags.map(String).slice(0,6):null; delete out.tags;
     q.i18n[target]=out; if(tags){ q.tags=Object.assign({},q.tags,{[target]:tags}); }
     if(S.owner&&S.db){ try{ await S.db.doc("questions/"+id).update({i18n:{[target]:out}, ...(tags?{tags:{[target]:tags}}:{})}); toast(tr("trSaved")); }catch(e){ toast(tr("aiErr")); } }
-    cacheSave(); render(); if($("#layer").innerHTML) bankPreview(id);
+    qsDirty("*"); cacheSave(); render(); if($("#layer").innerHTML) bankPreview(id);
   }catch(e){ box.innerHTML=`<p style="color:var(--bad);margin:8px 0 0">${aiErr(e)}</p>`; btn.disabled=false; }
 }
 function openGen(){
@@ -4209,7 +4240,7 @@ async function genSave(){
   const g=S.gen; if(!g?.items||!S.db) return; const base=`${g.items[0].discipline}-${g.items[0].topic}-gen-${Date.now().toString(36)}`; let n=0;
   for(let i=0;i<g.items.length;i++){ const q=Object.assign({},g.items[i]); delete q.id; q.order=900+Math.floor(Date.now()/1000)%100000; q.created=new Date().toISOString(); const id=base+"-"+i;
     try{ await S.db.doc("questions/"+id).set(q); S.qs.set(id,Object.assign({id},q)); n++; }catch(e){ toast(e?.code==="quota_exceeded"?"Quota":tr("aiErr")); break; } }
-  toast(`${tr("genSaved")}: ${n}`); closeSheet(); cacheSave(); render();
+  toast(`${tr("genSaved")}: ${n}`); closeSheet(); qsDirty("*"); cacheSave(); render();
 }
 /* ---------- BUSCA (offline: questões + lições; tolera erro de digitação, acentos, siglas e sinônimos) ---------- */
 const nz = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ");
@@ -4733,7 +4764,7 @@ function vTutor(v){ const P=tutorPlan(), T=TU(), msg=T.msg||{};
 document.addEventListener("click", async e=>{
   const dl=e.target.closest('a[href^="https://drive.google.com/file/d/"]'); if(dl&&!dl.dataset.ext){ const m=dl.href.match(DRIVE_RE); if(m){ e.preventDefault(); return openDrive(m[1], dl.textContent.trim()); } }
   const nav=e.target.closest("[data-nav]"); if(nav){ let rep=false; if($("#layer").innerHTML){ rep=!!S.sheetPushed&&nav.dataset.nav!=="tutor"; if(rep){ closeSheetRaw(); S.sheetPushed=false; } else closeSheet(); } go(nav.dataset.nav,rep); return; }
-  const stdB=e.target.closest("[data-std]"); if(stdB){ set().std=stdB.dataset.std; S.session=null; S.fcDeck=null; saveProg(); render(); return; }
+  const stdB=e.target.closest("[data-std]"); if(stdB){ set().std=stdB.dataset.std; if(set().std==="banco"||set().std==="tudo") ensureBanco(); S.session=null; S.fcDeck=null; saveProg(); render(); return; }
   const lgB=e.target.closest("[data-lang]"); if(lgB){ set().lang=lgB.dataset.lang; saveProg(); render(); return; }
   const su=e.target.closest("[data-su]"); if(su){ const k=su.dataset.su, v=su.dataset.val; S.setup=S.setup||defaultSetup(); S.setup[k]= k==="count"?Number(v):v; setupKeep(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
   const sw=e.target.closest("[data-sw]"); if(sw){ const k=sw.dataset.sw; S.setup=S.setup||defaultSetup(); S.setup[k]=k==="nextT"?S.setup[k]===false:!S.setup[k]; setupKeep(); const y=window.scrollY; render(); window.scrollTo({top:y}); return; }
@@ -4754,7 +4785,7 @@ document.addEventListener("click", async e=>{
   const a=e.target.closest("[data-act]"); if(!a) return; const act=a.dataset.act;
   if(act==="search"){ if(S.view!=="search") S.srBack=S.view; if(S.session&&!S.session.done&&S.view==="study"){ S.session=null; } return go("search"); }
   if(act==="srClose"){ if(history.state&&history.state.v==="search"&&history.length>1){ history.back(); return; } return go(S.srBack&&S.srBack!=="search"?S.srBack:"home"); }
-  if(act==="srF"){ const k=a.dataset.sk, v=a.dataset.sv, f=S.srch.f; f[k]= k==="real"? v==="true" : k==="pri"||k==="per" ? (v==="all"?"all":Number(v)) : v; if(k==="std"&&v==="usmle")f.pri=0; return srRefresh(true); }
+  if(act==="srF"){ const k=a.dataset.sk, v=a.dataset.sv, f=S.srch.f; f[k]= k==="real"? v==="true" : k==="pri"||k==="per" ? (v==="all"?"all":Number(v)) : v; if(k==="std"&&v==="usmle")f.pri=0; if(k==="std"&&(v==="banco"||v==="tudo")&&!BANCO.on) ensureBanco().then(()=>{ if(S.view==="search") srRefresh(true); }); return srRefresh(true); }
   if(act==="srRecent"){ S.srch.text=a.dataset.v; const i=$("#srQ"); if(i) i.value=S.srch.text; return srRefresh(); }
   if(act==="srMore"){ S.srch.more[a.dataset.key]=(S.srch.more[a.dataset.key]||25)+50; const y=window.scrollY; srRefresh(); window.scrollTo({top:y}); return; }
   if(act==="srStudy") return srStudy(a.dataset.d||null,a.dataset.t||null,Number(a.dataset.n||0));
@@ -5133,16 +5164,19 @@ async function fetchAll(){
     // 31/12/2026: a publicação agora só regrava o que mudou, então o download completo fica semanal;
     // a cada 12 h baixa só a lista de ids (poucos KB) para tirar o que foi apagado no repositório
     const M=S.qsMeta||{}, tNow=Date.now(), full=!S.qs.size||!M.at||tNow-(M.full||0)>7*86400e3;
+    // 31/12/2026: Banco MED (~3.800 questões, 10 MB) fica fora; baixa só quando ele escolhe Banco/Tudo (ensureBanco)
     if(full||tNow-(S.qsFetchT||0)>60e3){
-      const qs=full?new Map():S.qs, ls=full?new Map():S.lessons, tu=full?{}:Object.assign({},S.tutor||{}); let from=0, maxAt=full?"":M.at;
-      for(;;){ let rq=SB.from("questions").select("id,data,updated_at"); if(!full) rq=rq.gte("updated_at",M.at); const r=await rq.order("id").range(from, from+999); if(r.error) throw r.error;
-        r.data.forEach(x=>{ if(x.updated_at&&x.updated_at>maxAt) maxAt=x.updated_at; const o=rowToQ(x); if(o.kind==="lesson"){ ls.set(o.id,o); qs.delete(o.id); } else if(o.kind==="tutor") tu[o.id]=o; else qs.set(o.id,o); }); if(r.data.length<1000) break; from+=1000; }
+      const qs=full?new Map([...S.qs].filter(([k,q])=>q.standard==="banco")):S.qs, ls=full?new Map():S.lessons, tu=full?{}:Object.assign({},S.tutor||{}); let from=0, maxAt=full?"":M.at;
+      if(full) qsDirty("*");
+      for(;;){ let rq=SB.from("questions").select("id,data,updated_at").neq("discipline","banco"); if(!full) rq=rq.gte("updated_at",M.at); const r=await rq.order("id").range(from, from+999); if(r.error) throw r.error;
+        r.data.forEach(x=>{ if(x.updated_at&&x.updated_at>maxAt) maxAt=x.updated_at; const o=rowToQ(x); if(o.kind==="lesson"){ ls.set(o.id,o); qs.delete(o.id); qsDirty("L"); } else if(o.kind==="tutor"){ tu[o.id]=o; qsDirty("L"); } else { qs.set(o.id,o); qsDirty(qDisc(o)); } }); if(r.data.length<1000) break; from+=1000; }
       let ids=M.ids||0;
       if(!full&&tNow-(M.ids||0)>12*3600e3){ const all=new Set(); let f2=0;
         for(;;){ const r=await SB.from("questions").select("id").order("id").range(f2,f2+999); if(r.error) throw r.error; r.data.forEach(x=>all.add(x.id)); if(r.data.length<1000) break; f2+=1000; }
-        if(all.size){ for(const k of [...qs.keys()]) if(!all.has(k)) qs.delete(k); for(const k of [...ls.keys()]) if(!all.has(k)) ls.delete(k); for(const k of Object.keys(tu)) if(!all.has(k)) delete tu[k]; }
+        if(all.size){ for(const [k,q] of [...qs]) if(!all.has(k)){ qs.delete(k); qsDirty(qDisc(q)); } for(const k of [...ls.keys()]) if(!all.has(k)){ ls.delete(k); qsDirty("L"); } for(const k of Object.keys(tu)) if(!all.has(k)){ delete tu[k]; qsDirty("L"); } }
         ids=tNow; }
-      S.qs=qs; S.lessons=ls; S.tutor=tu; S.qsFetchT=tNow; S.qsMeta={at:maxAt||M.at||"", full:full?tNow:M.full, ids:full?tNow:ids}; }
+      S.qs=qs; S.lessons=ls; S.tutor=tu; S.qsFetchT=tNow; S.qsMeta=Object.assign({},M,{at:maxAt||M.at||"", full:full?tNow:M.full, ids:full?tNow:ids}); }
+    if(!BANCO.on&&bancoWanted()) BANCO.on=true; if(BANCO.on) await bancoPull();
     const p=await SB.from("progress").select("state,updated_at").eq("user_id",S.uid).maybeSingle();
     if(p.error) throw p.error;
     if(p.data?.state){ const remote=p.data.state, dirty=progDirty(); S.remoteAt=p.data.updated_at?Date.parse(p.data.updated_at):0;

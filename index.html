@@ -726,6 +726,9 @@ kbd{font-family:var(--f-mono,ui-monospace,monospace);font-size:12px;background:v
 #tocPop ol button{all:unset;cursor:pointer;display:block;font-size:14px;line-height:1.35;color:var(--ink-2);padding:8px 10px;border-radius:10px;box-sizing:border-box;width:100%}
 #tocPop ol button.sub{padding-left:22px;font-size:13px;color:var(--muted)} #tocPop ol button.vesp{font-weight:600;color:var(--accent)} #tocPop ol button:hover{background:var(--pill);color:var(--ink)} #tocPop ol button.on{color:var(--accent);background:var(--accent-soft);font-weight:600}
 .ltoc{order:-1}
+.tlinks.tl-end{display:none}
+.exgs{display:flex;flex-direction:column;gap:8px} .exg{display:flex;gap:10px;align-items:baseline} .exgl{flex:0 0 auto;min-width:3.2em;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em} .exg .chips{flex:1;min-width:0}
+@media (max-width:759.98px){ .lwrap>.ltoc{display:none!important} .tlinks.tl-top{display:none} .tlinks.tl-end{display:block} }
 .ltoc details{background:var(--surface);border-radius:16px;padding:10px 14px;box-shadow:0 0 0 1px var(--hair)}
 .ltoc summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .ltoc ol{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -1348,7 +1351,7 @@ pt:{stats:"Números",home:"Início",tutor:"Tutor",mapa:"Competências",plan:"Pla
  saveTr:"Salvar tradução no banco",trSaved:"Tradução salva",
  simDone:"Resultado do simulado",time:"Tempo",score:"Nota",reviewList:"Revisar questões",backHome:"Voltar ao início",newSession:"Nova sessão",
  exitSession:"Sair da sessão",sessionEmpty:"Sem sessão ativa.",
- reviewTitle:"Revisão espaçada",reviewLede:"As questões voltam no momento em que você estaria perto de esquecê-las (algoritmo FSRS, meta de 90% de retenção). Errou, volta amanhã; acertou, o intervalo cresce conforme a sua memória.",reviewStart:"Começar revisão",upcoming:"Próximos 7 dias",
+ reviewTitle:"Revisão espaçada",reviewLede:"As questões voltam no momento em que você estaria perto de esquecê-las (meta de 90% de retenção). Errou, volta amanhã; acertou, o intervalo cresce conforme a sua memória.",reviewStart:"Começar revisão",upcoming:"Próximos 7 dias",
  cardsTitle:"Flashcards",cardsLede:"Frente: enunciado. Verso: gabarito, justificativa e pegadinha. Classifique para agendar a próxima vez.",show:"Mostrar resposta",again:"Errei",hard:"Difícil",good:"Acertei",cardsDone:"Fim do baralho por hoje.",cardsDue:"cartões para hoje",cardsAllT:"Estudar todos do tema",
  bankTitle:"Banco de questões",search:"Buscar no enunciado…",gen:"Gerar questões com Claude",exportJ:"Exportar JSON",importJ:"Importar JSON",
  genTitle:"Gerar questões",genFocus:"Foco (opcional)",genFocusPh:"ex.: doses do sugamadex, fase II…",genQty:"Quantas",genLang:"Idioma",genStd:"Padrão",generate:"Gerar",genSave:"Salvar no banco",genDiscard:"Descartar",genSaved:"Questões salvas",genWarn:"Questões geradas por IA entram marcadas como \"não revisadas\". Confira antes de confiar.",
@@ -1381,7 +1384,7 @@ en:{stats:"Stats",home:"Home",tutor:"Tutor",mapa:"Map",plan:"Plan",study:"Study"
  saveTr:"Save translation to bank",trSaved:"Translation saved",
  simDone:"Test result",time:"Time",score:"Score",reviewList:"Review questions",backHome:"Back to home",newSession:"New session",
  exitSession:"Leave session",sessionEmpty:"No active session.",
- reviewTitle:"Spaced review",reviewLede:"Questions come back right before you'd forget them (FSRS algorithm, 90% target retention). Miss it and it returns tomorrow; get it right and the interval grows with your memory.",reviewStart:"Start review",upcoming:"Next 7 days",
+ reviewTitle:"Spaced review",reviewLede:"Questions come back right before you'd forget them (90% target retention). Miss it and it returns tomorrow; get it right and the interval grows with your memory.",reviewStart:"Start review",upcoming:"Next 7 days",
  cardsTitle:"Flashcards",cardsLede:"Front: stem. Back: answer, explanation and trap. Rate yourself to schedule the next showing.",show:"Show answer",again:"Missed",hard:"Hard",good:"Got it",cardsDone:"Deck finished for today.",cardsDue:"cards due today",cardsAllT:"Study all in topic",
  bankTitle:"Question bank",search:"Search stems…",gen:"Generate questions with Claude",exportJ:"Export JSON",importJ:"Import JSON",
  genTitle:"Generate questions",genFocus:"Focus (optional)",genFocusPh:"e.g. sugammadex dosing, phase II block…",genQty:"How many",genLang:"Language",genStd:"Standard",generate:"Generate",genSave:"Save to bank",genDiscard:"Discard",genSaved:"Questions saved",genWarn:"AI-generated questions are saved as \"not reviewed\". Check them before relying on them.",
@@ -2200,17 +2203,37 @@ function todayStats(){ const t0=Math.round(startOfDay(now())/1000), m=curMode();
   for(let i=(S.prog.ev||[]).length-1;i>=0;i--){ const e=S.prog.ev[i]; if(e[0]<t0) break; const q=S.qs.get(e[1]); if(q&&modeOfDisc(q.discipline)!==m) continue; n++; if(e[2]) ok++; if(e[4]>0) sec+=Math.min(300,e[4]); }
   const today=startOfDay(now()); let streak=0; for(let i=0;i<400;i++){ const k=dayKey(new Date(today-i*DAY)); if(S.prog.log[k]?.n) streak++; else if(i>0) break; }
   return {n,ok,min:Math.round(sec/60),streak}; }
-const STEP_DEF={s1:"2027-06-14"}; // provisória (Léo ainda sem data marcada)
+const STEP_DEF={}; // 31/12/2026: Léo ainda não marcou; previsão "fim de 2027 ou início de 2028" (stepPrev), sem contagem de dias
+const STEP_PREV="2027-12";
+function stepPrevTxt(){ const v=set().stepPrev||STEP_PREV, m=/^(\d{4})-(\d{2})$/.exec(v); if(!m) return ""; const ms=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"], me=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return T2(ms[+m[2]-1]+"/"+m[1], me[+m[2]-1]+" "+m[1]); }
+// meta diária do UWorld (31/12/2026): padrão 10, 0 = desligada (Ajustes)
+function uwGoal(){ const g=set().uwGoal; return g==null?10:Math.max(0,+g||0); }
+function uwToday(){ const t0=startOfDay(now())/1000; const seen=new Set(); for(const e of S.prog.ev||[]){ if(!Array.isArray(e)||e[0]<t0) continue; const q=S.qs.get(e[1]); if(q&&q.discipline==="usmle") seen.add(e[1]); } return seen.size; }
+function uwGoalHTML(){ const g=uwGoal(); if(!g) return ""; const n=uwToday(), pool=uwPool(); if(!pool.length) return ""; const done=n>=g;
+  return `<div class="hbar"><div class="row" style="justify-content:space-between"><span>${T2("Meta de hoje","Today's goal")} · UWorld <b>${Math.min(n,g)}/${g}</b>${done?" ✓":""}</span><button class="btn small${done?"":" primary"}" data-act="uwGoal">${done?T2("Fazer mais "+g,"Do "+g+" more"):T2("Fazer "+(g-n)+" do UWorld","Do "+(g-n)+" UWorld")}</button></div>
+    <div class="track"><i class="ok" style="width:${Math.min(100,100*n/g)}%"></i></div></div>`; }
+function startUwGoal(){ const g=uwGoal()||10, n=uwToday(), k=Math.max(1,n>=g?g:g-n), end=startOfDay(now())+DAY, pool=uwPool();
+  const due=pool.filter(q=>{ const r=rec(q.id); return r&&r.due!=null&&r.due<end&&!isArch(q.id); }), fresh=pool.filter(q=>!rec(q.id));
+  // novas: embaralhadas pelo dia (estável no dia), revisões vencidas primeiro até metade
+  const day=dayKey(new Date(now())), h=x=>{ let v=0; for(const c of x+day) v=(v*31+c.charCodeAt(0))|0; return v; };
+  fresh.sort((a,b)=>h(a.id)-h(b.id)); const L=[...due.slice(0,Math.floor(k/2)),...fresh].slice(0,k);
+  if(!L.length) return toast(T2("Nenhuma questão do UWorld disponível","No UWorld questions available"));
+  S.fcDeck=null; S.setup=null; S.tuB=null; S.session=buildSession("study",L,Object.assign(defaultSetup(),{mode:"study",count:0,order:"seq",shuffleO:false})); S.session.from="uwgoal"; go("study"); window.scrollTo({top:0}); }
 function stepDates(){ const o=set().stepDate||STEP_DEF; const today=startOfDay(now());
   return [["s1","Step 1"],["s2","Step 2 CK"]].filter(([k])=>o[k]).map(([k,n])=>{ const dt=startOfDay(new Date(o[k]+"T12:00:00").getTime()); return {k,n,dt,days:Math.round((dt-today)/DAY)}; }).filter(x=>x.days>=0).sort((a,b)=>a.dt-b.dt); }
 function heroHTML(qs){
   if(curMode()==="steps"){ const sd=stepDates()[0]; const seen=qs.filter(q=>rec(q.id)), ok=seen.filter(q=>rec(q.id).ok);
     return `<div class="hero" style="--dc:var(--usmle)"><div class="eyebrow">${sd?esc(sd.n):T2("Próximo Step","Next Step")}</div>
       ${sd?`<div class="hrow"><div class="big">${sd.days}</div><div class="hl"><b>${T2(sd.days===1?"dia":"dias",sd.days===1?"day":"days")}</b><small>${fmtDM(sd.dt)} · <a href="#" data-act="stepDate">${T2("alterar","change")}</a></small></div></div>`
-        :`<p class="lede" style="margin:6px 0 10px">${T2("Sem data marcada.","No date set.")}</p><button class="btn small primary" data-act="stepDate">${T2("Definir data do Step","Set Step date")}</button>`}
+        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("previsão","estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar previsão","change estimate")}</a> · <a href="#" data-act="stepDate">${T2("marcar data","set date")}</a></small></div></div>`}
+      ${uwGoalHTML()}
       <div class="hbar"><div class="row" style="justify-content:space-between"><span>UWorld · ${seen.length}/${qs.length} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(ok.length,seen.length)}</b></span></div>
       <div class="track"><i class="ok" style="width:${qs.length?100*ok.length/qs.length:0}%"></i><i class="bad" style="width:${qs.length?100*(seen.length-ok.length)/qs.length:0}%"></i></div></div></div>`; }
-  const xs=examReadiness(), x=xs[0]; if(!x) return `<div class="hero"><div class="eyebrow">${T2("Próxima prova","Next exam")}</div><p class="lede" style="margin:6px 0 0">${T2("Nenhuma prova com data neste período.","No dated exam in this term.")}</p></div>`;
+  const xs=examReadiness(), x=xs[0]; if(!x){ const sd=stepDates()[0];
+    return `<div class="hero" style="--dc:var(--usmle)"><div class="eyebrow">${T2("Sem prova com data · Step 1","No dated exam · Step 1")}</div>
+      ${sd?`<div class="hrow"><div class="big">${sd.days}</div><div class="hl"><b>${esc(sd.n)}</b><small>${fmtDM(sd.dt)} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`
+        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("Step 1 · previsão","Step 1 · estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`}
+      ${uwGoalHTML()||`<p class="lede" style="margin:6px 0 0;font-size:13px">${T2("Datas das provas do semestre: Ajustes.","Exam dates: Settings.")}</p>`}</div>`; }
   return `<div class="hero" style="--dc:${discColor(x.d)}"><div class="eyebrow">${ddot(x.d)}${T2("Próxima prova","Next exam")}</div>
     <div class="hrow"><div class="big">${x.days}</div><div class="hl"><b>${esc(nm(x.d))}</b><small>${esc(nm(x.ex))} · ${T2(x.days===1?"falta 1 dia":`faltam ${x.days} dias`,x.days===1?"1 day left":`${x.days} days left`)}</small></div></div>
     ${x.e3?`<div class="hbar"><div class="row" style="justify-content:space-between"><span>★★★ ${x.e3s}/${x.e3} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(x.e3o,x.e3s)}</b></span></div>
@@ -2237,7 +2260,7 @@ function recCands(){ const C=[], c0=contTarget(), steps=curMode()==="steps";
   const due=dueQs().length; if(due) C.push({sc:100+Math.min(due,50)*2, act:"startReview", b:T2("Revisões de hoje","Today's reviews"), s:`${plur(due,T2("questão","question"),T2("questões","questions"))} · ${scopeLabel()}`, why:T2("vencidas na revisão espaçada","due for spaced review")});
   const bad=modeQs().filter(q=>status(q.id)==="bad").length; if(bad) C.push({sc:80+Math.min(bad,30)*2, act:"dashErrors", b:T2("Refazer erros","Redo misses"), s:`${bad} ${T2(bad===1?"questão errada":"questões erradas",bad===1?"missed question":"missed questions")}`, why:T2("errou e ainda não acertou","missed and not yet fixed")});
   try{ const X=cxState(), r=X&&cxRank()[0], st=r&&X.M.get(r.id); if(st&&st.status==="fraco") C.push({sc:90+Math.round((1-(st.m||0))*60), act:"cxTrain", c:r.id, b:T2("Treinar","Train")+" · "+X.G.N.get(r.id).n, s:`${T2("domínio","mastery")} ${cxPct(st)}`, why:T2("competência mais fraca","weakest competency")}); }catch(_){}
-  try{ const T=triageList(); if(T.arch.length>=20) C.push({sc:95, act:"trgGo", b:T2("Triagem das revisões do semestre","Semester review triage"), s:`${T.keep.length} ${T2("ficam para o Step 1","stay for Step 1")} · ${T.arch.length} ${T2("para arquivar","to archive")}`, why:T2("disciplinas encerradas com revisões vencidas","finished courses with overdue reviews")}); }catch(_){}
+  try{ const T=triageList(); if(T.arch.length>=20) C.push({sc:101+Math.min(due,50)*2 /* antes das revisões: arquivar primeiro encolhe a fila (31/12) */, act:"trgGo", b:T2("Triagem das revisões do semestre","Semester review triage"), s:`${T.keep.length} ${T2("ficam para o Step 1","stay for Step 1")} · ${T.arch.length} ${T2("para arquivar","to archive")}`, why:T2("disciplinas encerradas com revisões vencidas","finished courses with overdue reviews")}); }catch(_){}
   if(c0.act==="quick") C.push(Object.assign({sc:50,why:T2("questões novas do tema","new questions in this topic")},c0)); else C.push({sc:40,act:"quick",mode:"study",b:T2("Questões novas","New questions"),s:`10 · ${nm(curTopic())}`,why:T2("questões novas do tema","new questions in this topic")});
   const seen=new Set(); return C.sort((a,b)=>b.sc-a.sc).filter(c=>{ const k=c.act+(c.c||"")+(c.ex||""); if(seen.has(k)) return false; seen.add(k); return true; }); }
 function recAttrs(c){ return `data-act="${c.act}"${c.i!=null?` data-i="${c.i}"`:""}${c.mode?` data-mode="${c.mode}"`:""}${c.d?` data-d="${esc(c.d)}"`:""}${c.ex?` data-ex="${esc(c.ex)}"`:""}${c.c?` data-c="${esc(c.c)}"`:""}`; }
@@ -2255,7 +2278,7 @@ function errorsHTML(qs){ const bad=qs.filter(q=>status(q.id)==="bad"); const due
     <div class="ev"><b>${bad.length}</b> ${T2(bad.length===1?"erro pendente":"erros pendentes",bad.length===1?"pending miss":"pending misses")}</div></div>
     ${bad.length?`<button class="btn small primary" data-act="dashErrors">${T2("Rever","Review")}</button>`:""}</div>
     ${top?`<div class="etags">${top}</div>`:""}
-    ${due?`<div class="row" style="justify-content:space-between;margin-top:10px"><span class="hsm">${T2("Revisões FSRS hoje","FSRS due today")} · ${esc(scopeLabel())}: <b>${due}</b></span><button class="btn small" data-act="startReview">${T2("Revisar","Review")}</button></div>`:""}</div>`; }
+    ${due?`<div class="row" style="justify-content:space-between;margin-top:10px"><span class="hsm">${T2("Revisões de hoje","Due today")} · ${esc(scopeLabel())}: <b>${due}</b></span><button class="btn small" data-act="startReview">${T2("Revisar","Review")}</button></div>`:""}</div>`; }
 // mapa de calor: provas = disciplinas do período (tamanho pelas ★★★); steps = sistemas UWorld (tamanho pelo nº de questões)
 function heatHTML(qs){ const steps=curMode()==="steps", agg=new Map();
   for(const q of qs){ const k=steps?q.discipline+"|"+q.topic:q.discipline; let a=agg.get(k); if(!a) agg.set(k,a={n:0,seen:0,ok:0,e3:0}); a.n++; if(priOf(q)===3) a.e3++; const r=rec(q.id); if(r){ a.seen++; if(r.ok) a.ok++; } }
@@ -2263,12 +2286,12 @@ function heatHTML(qs){ const steps=curMode()==="steps", agg=new Map();
   else for(const d of discs()){ const a=agg.get(d.id); if(a) items.push({id:d.id,d:d.id,lab:nm(d),a,w:a.e3||a.n/3,c:discColor(d)}); }
   if(!items.length) return "";
   items.sort((x,y)=>y.w-x.w); const mx=Math.max(...items.map(x=>x.w));
-  const tiles=items.map(x=>{ const acc=x.a.seen?x.a.ok/x.a.seen:null, h=acc==null?null:Math.round(Math.max(0,Math.min(1,(acc-.4)/.45))*130);
-    return `<button type="button" class="htile${acc==null?" nv":""}" style="flex:${(1+2*x.w/mx).toFixed(2)} 1 ${Math.round(110+130*x.w/mx)}px;${h!=null?`--h:${h};`:""}${x.c?`--dc:${x.c}`:""}" data-act="dashTile" data-d="${esc(x.d)}" data-t="${steps?esc(x.id):""}" title="${esc(x.lab)}">
-      <b>${esc(x.lab)}</b><span>${acc==null?T2("não iniciada","not started"):Math.round(100*acc)+"%"}</span><small>${x.a.seen}/${x.a.n}${!steps&&x.a.e3?` · ★★★ ${x.a.e3}`:""}</small></button>`; }).join("");
+  const tiles=items.map(x=>{ const few=x.a.seen>0&&x.a.seen<10, acc=x.a.seen?x.a.ok/x.a.seen:null, h=acc==null||few?null:Math.round(Math.max(0,Math.min(1,(acc-.4)/.45))*130);
+    return `<button type="button" class="htile${acc==null||few?" nv":""}" style="flex:${(1+2*x.w/mx).toFixed(2)} 1 ${Math.round(110+130*x.w/mx)}px;${h!=null?`--h:${h};`:""}${x.c?`--dc:${x.c}`:""}" data-act="dashTile" data-d="${esc(x.d)}" data-t="${steps?esc(x.id):""}" title="${esc(x.lab)}">
+      <b>${esc(x.lab)}</b><span>${acc==null?T2("não iniciada","not started"):few?T2("poucas respostas","few answers"):Math.round(100*acc)+"%"}</span><small>${x.a.seen}/${x.a.n}${!steps&&x.a.e3?` · ★★★ ${x.a.e3}`:""}</small></button>`; }).join("");
   return `<div class="panel"><div class="row" style="justify-content:space-between"><div class="eyebrow">${steps?T2("Sistemas · acerto","Systems · accuracy"):T2("Disciplinas · acerto","Disciplines · accuracy")}</div>
     <div class="hleg"><i style="--h:0"></i>${T2("fraco","weak")}<i style="--h:130"></i>${T2("forte","strong")}</div></div>
-    <div class="heat">${tiles}<i class="hfill" aria-hidden="true"></i></div><p class="hsm" style="margin:8px 2px 0">${steps?T2("Tamanho = nº de questões.","Size = number of questions."):T2("Tamanho = nº de questões ★★★ (peso na prova).","Size = ★★★ count (exam weight).")}</p></div>`; }
+    <div class="heat">${tiles}<i class="hfill" aria-hidden="true"></i></div><p class="hsm" style="margin:8px 2px 0">${steps?T2("Tamanho = nº de questões.","Size = number of questions."):T2("Tamanho = nº de questões ★★★ (peso na prova). Cinza = menos de 10 respostas.","Size = ★★★ count (exam weight). Grey = fewer than 10 answers.")}</p></div>`; }
 function topicCardHTML(){ const d=curDisc(), t=curTopic(); if(!d||!t) return "";
   return `<div class="panel tcard"><div class="row" style="justify-content:space-between;gap:8px"><div><div class="eyebrow">${ddot(d)}${esc(nm(d))} · ${tr("std_"+set().std)}</div><b class="tct">${esc(nm(t))}</b></div>
     </div>
@@ -2463,7 +2486,7 @@ function vStudy(v){
   const hasFull=!!fullExamsHTML(); const hasL=!!(curDisc()?.topics||[]).length; const tab=(hasFull&&S.studyTab==="full")?"full":(hasL&&S.studyTab==="lessons")?"lessons":"build";
   const cd0=curDisc(), nFull=hasFull&&cd0?fullExams(cd0.id).length:0, nLs=hasL&&cd0?lessonsOf(cd0.id).length:0, segN=n=>n?` <span class="segn">${n}</span>`:""; // contadores nas abas (14/12/2026)
   const segS=(hasFull||hasL)?`<div class="seg" role="group" style="align-self:flex-start"><button type="button" data-act="studyTab" data-val="build" aria-pressed="${tab==="build"}">${T2("Sessão","Session")}</button>${hasFull?`<button type="button" data-act="studyTab" data-val="full" aria-pressed="${tab==="full"}">${T2("Provas","Exams")}${segN(nFull)}</button>`:""}${hasL?`<button type="button" data-act="studyTab" data-val="lessons" aria-pressed="${tab==="lessons"}">${T2("Lições","Lessons")}${segN(nLs)}</button>`:""}</div>`:"";
-  if(tab==="lessons"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Lições","Lessons")}</h1><p class="lede">${T2("Resumos de alto rendimento: o que cai na UFPR, pegadinhas, algoritmos e o que muda no USMLE.","High-yield summaries: what UFPR tests, traps, algorithms and USMLE notes.")}</p></div>${lessonsListHTML()}`; return; }
+  if(tab==="lessons"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Lições","Lessons")}</h1><p class="lede">${T2("Uma lição por tema, na ordem das aulas: resumo da véspera no topo, a matéria completa abaixo e as questões de prova no ponto em que o assunto aparece.","One lesson per topic, in class order: night-before summary on top, the full text below and past exam questions where the subject comes up.")}</p></div>${lessonsListHTML()}`; return; }
   if(tab==="full"){ v.innerHTML=`${segS}<div><div class="eyebrow">${esc(nm(curDisc()))}</div><h1>${T2("Provas na íntegra","Full past exams")}</h1></div>${fullExamsHTML()}`; return; }
   v.innerHTML = `
    ${segS}
@@ -2826,7 +2849,7 @@ function vResult(v){
 
 /* ---------- STATS (banco inteiro) ---------- */
 function examReadiness(onlyDisc){ const today=startOfDay(now()), end=today+DAY; const allQ=[...S.qs.values()].filter(stdOk); const exams=[];
-  for(const d of discs()){ if(onlyDisc&&d.id!==onlyDisc) continue; const tps=d.topics||[]; for(const ex of (d.exams||[])){ const dt=examDate(ex); if(dt==null||dt<today) continue;
+  for(const d of discs()){ if(onlyDisc&&d.id!==onlyDisc) continue; const tps=d.topics||[]; for(const ex of (d.exams||[])){ const dt=planExDate(d,ex); if(dt==null||dt<today) continue;
       const tids=new Set(tps.filter(t=>ex.all||t.exam===ex.id).map(t=>t.id)); const qs=allQ.filter(q=>q.discipline===d.id&&tids.has(q.topic)); if(!qs.length) continue;
       const seen=qs.filter(q=>rec(q.id)), ok=seen.filter(q=>rec(q.id).ok), due=qs.filter(q=>{const r=rec(q.id); return r&&r.due!=null&&r.due<end;}).length;
       const days=Math.max(1,Math.round((dt-today)/DAY)); const unseen=qs.length-seen.length;
@@ -2988,7 +3011,7 @@ function incidenceHTML(){ const ds=discs().filter(d=>[...S.qs.values()].some(q=>
    <div class="chips" style="margin:2px 0 8px">${ds.map(d=>`<button type="button" class="chip" data-act="incDisc" data-val="${esc(d.id)}" aria-pressed="${d.id===cur.id}">${ddot(d)}${esc(nm(d))}</button>`).join("")}</div>
    ${exs.length>1?`<div class="seg" role="group" style="margin:0 0 12px">${[["",T2("Todas","All")],...exs.map(e=>[e.id,e.id])].map(([id,l])=>`<button type="button" data-act="incExam" data-val="${esc(id)}" aria-pressed="${exSel===id}">${esc(l)}</button>`).join("")}</div>`:""}
    <div class="bars">${rows.map(r=>{ const ex=(cur.exams||[]).find(e=>e.id===r.t.exam); return `<button type="button" class="bar-row" data-act="incTopic" data-d="${esc(cur.id)}" data-t="${esc(r.t.id)}" style="all:unset;display:block;cursor:pointer;width:100%">
-     <span class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span class="n">${esc(nm(r.t))}${ex?`<small style="color:var(--subtle)"> · ${esc(r.t.exam)}</small>`:""}</span><span class="p">${r.n}&ensp;<b>${Math.round(100*r.n/total)}%</b></span></span>
+     <span class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span class="n">${esc(nm(r.t))}${ex&&topicExLab(cur,r.t)?`<small style="color:var(--subtle)"> · ${esc(r.t.exam)}</small>`:""}</span><span class="p">${r.n}&ensp;<b>${Math.round(100*r.n/total)}%</b></span></span>
      <div class="track" style="margin-top:6px"><i style="width:${100*r.n/mx}%;background:var(--accent)"></i></div>
      <small style="color:var(--subtle);font-size:11.5px">${r.seen?`${T2("seu acerto","your accuracy")}: ${Math.round(100*r.o/r.seen)}% (${r.seen})`:T2("ainda não estudado","not studied yet")}</small></button>`; }).join("")}</div>
    <p class="lede" style="margin:10px 0 0;font-size:12.5px">${T2(`${total} aparições em provas antigas${exSel?` (temas da ${exSel})`:""}. Toque num tema para estudá-lo.`,`${total} appearances in past exams${exSel?` (${exSel} topics)`:""}. Tap a topic to study it.`)}</p></div>`; }
@@ -3103,7 +3126,7 @@ function askLesson(dId,tId){
 function topicLinksHTML(t){ const L=t?.links; if(!L?.length) return ""; const ic={video:"▶",pdf:"📄",folder:"📁"};
   const url=x=>x.t==="folder"?`https://drive.google.com/drive/folders/${encodeURIComponent(x.id)}`:`https://drive.google.com/file/d/${encodeURIComponent(x.id)}/view`;
   const prev=x=>x.t==="folder"?`https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(x.id)}#list`:`https://drive.google.com/file/d/${encodeURIComponent(x.id)}/preview`;
-  return `<details class="panel tlinks"><summary><b>${T2("Material de apoio","Study material")}</b> <small style="color:var(--muted)">· ${L.length} ${T2("links (Drive)","links (Drive)")}</small></summary><div class="list" style="margin-top:8px">${L.map(x=>`<a class="li" href="${url(x)}" target="_blank" rel="noopener" data-mp="${prev(x)}" data-n="${esc(x.n)}" data-p="${esc(x.p||"")}"><span class="t">${ic[x.t]||"🔗"} ${esc(x.n)}</span>${x.p?`<small style="color:var(--muted)">${esc(x.p)}</small>`:""}</a>`).join("")}</div></details>`; }
+  return `<details class="panel tlinks"><summary><b>${T2("Material de apoio","Study material")}</b> <small style="color:var(--muted)">· ${L.length} ${L.length===1?T2("link (Drive)","link (Drive)"):T2("links (Drive)","links (Drive)")}</small></summary><div class="list" style="margin-top:8px">${L.map(x=>`<a class="li" href="${url(x)}" target="_blank" rel="noopener" data-mp="${prev(x)}" data-n="${esc(x.n)}" data-p="${esc(x.p||"")}"><span class="t">${ic[x.t]||"🔗"} ${esc(x.n)}</span>${x.p?`<small style="color:var(--muted)">${esc(x.p)}</small>`:""}</a>`).join("")}</div></details>`; }
 // telas largas: material abre num painel à direita (pré-visualização do Drive); celular abre em outra aba
 const WIDE_M=matchMedia("(min-width:1000px)");
 function mpOpen(src,name,pg,href){ const gm=String(src).match(/\/file\/d\/([\w-]+)\//); let el=document.getElementById("mpane"); if(!el){ el=document.createElement("aside"); el.id="mpane"; el.setAttribute("aria-label",T2("Material de apoio","Study material")); document.body.appendChild(el); }
@@ -3192,6 +3215,11 @@ function lpExList(all){ const m=new Map(); let none=0; for(const q of all){ cons
   const yr=e=>{ const x=String(e).match(/(\d{2,4})(?:\.(\d))?\s*$/); return x?Number(x[1].slice(-2))*10+Number(x[2]||0):-1; };
   const L=[...m].map(([ex,n])=>({ex,n})).sort((a,b)=>yr(b.ex)-yr(a.ex)||a.ex.localeCompare(b.ex)); if(none&&L.length) L.push({ex:"_",n:none}); return L; }
 // lista de provas da DISCIPLINA inteira (01/12/2026): a linha mostra todas, com 0 nas que não têm questão no tema, e a escolha fica salva mesmo assim
+// agrupa "P1 23.1", "P2 20.2 segunda chamada"… por prefixo; null se não compensa (≤6 fichas ou um grupo só)
+function lpExGroups(L){ if(L.length<=6) return null; const ord=["P1","P2","P3","Geral","Final","Prova"], M=new Map();
+  for(const x of L){ const m=String(x.e).match(/^(.*?)\s*(\d{2}\.\d|\d{4}(?:\.\d)?)(.*)$/); const g=(m&&m[1].trim())||T2("Outras","Other"), y=m?(m[2]+m[3]).trim():lpExShort(x.e); if(!M.has(g)) M.set(g,[]); M.get(g).push({...x,y}); }
+  if(M.size<2) return null; const r=g=>{ const i=ord.indexOf(g); return i<0?ord.length:i; };
+  return [...M.entries()].sort((a,b)=>r(a[0])-r(b[0])); }
 function lpExDisc(d){ const all=[...S.qs.values()].filter(q=>q.discipline===d&&stdOk(q)&&!q.off); return lpExList(all).filter(x=>x.ex!=="_").map(x=>x.ex); }
 // escolha salva (crua, como ele marcou); [] = tema sem questão de prova (sem filtro)
 function lpExSel(d,t,all){ const L=lpExList(all); if(!L.some(x=>x.ex!=="_")) return []; const ok=new Set(lpExDisc(d).concat("*","_")); const S0=((set().lpEx||{})[d+"|"+t]||[]).filter(e=>ok.has(e)); return S0.length?S0:["*"]; }
@@ -3230,7 +3258,11 @@ function pracHTML(ctx){ const su=S.setup||(S.setup=defaultSetup()), study=ctx.wh
   let exRow=""; if(T&&!T.pseudo){ const exL=lpExList(base); if(exL.some(x=>x.ex!=="_")){ const sel=lpExSel(d,T.id,base), m=new Map(exL.map(x=>[x.ex,x.n]));
     const c=(e,label,n,z)=>`<button type="button" class="chip${z?" lpz":""}" data-act="lpEx" data-d="${esc(d)}" data-t="${esc(T.id)}" data-ex="${esc(e)}" aria-pressed="${sel.includes(e)}"${z?` title="${T2("Sem questões neste tema; a escolha segue para os próximos","No questions in this topic; kept for the next ones")}"`:""}>${label} <small style="opacity:.7">${n}</small></button>`;
     const L=lpExDisc(d).map(e=>({e,n:m.get(e)||0})).concat(m.has("_")?[{e:"_",n:m.get("_")}]:[]);
-    exRow=fld(T2("Provas","Exams"),`<div class="chips" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${c("*",T2("Todas as provas","All exams"),base.filter(q=>exrExams(q).length).length)}${L.map(x=>c(x.e,x.e==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.e)),x.n,!x.n)).join("")}</div>`); } }
+    // fichas agrupadas por prova (P1, P2…), cada ficha só com o ano (pedido do Léo 31/12: ver todas, inclusive as com 0)
+    const allC=c("*",T2("Todas as provas","All exams"),base.filter(q=>exrExams(q).length).length), G=lpExGroups(L.filter(x=>x.e!=="_")), fx=L.find(x=>x.e==="_");
+    const body=G?`<div class="chips">${allC}${fx?c("_",T2("Sem prova (fixação)","No exam (practice)"),fx.n,!fx.n):""}</div>${G.map(([g,xs])=>`<div class="exg"><span class="exgl">${esc(g)}</span><div class="chips">${xs.map(x=>c(x.e,esc(x.y),x.n,!x.n)).join("")}</div></div>`).join("")}`
+      :`<div class="chips">${allC}${L.map(x=>c(x.e,x.e==="_"?T2("Sem prova (fixação)","No exam (practice)"):esc(lpExShort(x.e)),x.n,!x.n)).join("")}</div>`;
+    exRow=fld(T2("Provas","Exams"),`<div class="exgs" role="group" aria-label="${T2("Filtrar por prova","Filter by exam")}">${body}</div>`); } }
   const nx=T&&!T.pseudo?lpNextT(d,T.id):null, hasGen=base.some(q=>q.origin==="generated"), n=Number(su.count)||0, nGo=n&&n<pool.length?n:pool.length;
   const used=su.mode==="sim"||(study&&su.sub)||su.origin||(su.prio&&su.prio!=="all")||su.order!=="pri"||!su.shuffleO||su.nextT===false;
   const nOpen=ex.filter(q=>status(q.id)==="no").length;
@@ -3288,11 +3320,12 @@ function vLesson(v){ const l=S.lessons.get(S.lessonId)||(S.lessonId&&/:revisao-a
   const navL=(x,dir)=>x?`<button type="button" class="btn small ${dir>0?"":"ghost"} lnav" data-act="lessonGo" data-id="${esc(x.id)}">${dir<0?"← ":""}<span>${dir<0?T2("Anterior","Previous"):T2("Próxima","Next")}: ${esc(x.title)}</span>${dir>0?" →":""}</button>`:"";
   const practiceTop=nQ?`<button class="btn small primary" data-act="lessonPractice" data-d="${esc(l.discipline)}" data-t="${esc(l.topic)}">▶ ${T2("Praticar","Practice")} · ${lpN&&lpN<nQ?lpN:nQ}</button>`:"";
   v.innerHTML=`${tuL?tuCrumb(T2("Lição","Lesson")):""}<div class="row" style="justify-content:space-between"><button class="btn small ghost" data-act="lessonBack">← ${tuL?T2("Voltar ao bloco","Back to block"):T2("Voltar","Back")}</button><span class="row" style="gap:8px">${l.minutes?`<span class="mono" style="font-size:12px;color:var(--muted)">~${l.minutes} min</span>`:""}${cvL?`<span class="lcovh">${T2(cvL.hi?"★★+ feitas":"Feitas",cvL.hi?"★★+ done":"Done")} ${cvL.n}/${cvL.of} ${lsnCovTag(cvL)}${cvL.acc!=null?`<span class="lacc ${cvL.acc>=70?"ok":cvL.acc<50?"bad":""}">${lsnAccTxt(cvL)}</span>`:""}</span>`:""}</span></div>
-   <div><div class="eyebrow">${esc(nm(d))} · ${rv?T2("Revisão final","Final review")+" · "+esc(reviewExamName(l)):T2("Lição","Lesson")+(t?.exam?" · "+esc(t.exam):"")}${!rv&&t?" "+wtPill(d.id,t.id):""}</div><h1>${esc(l.title)}</h1></div>
+   <div><div class="eyebrow">${esc(nm(d))} · ${rv?T2("Revisão final","Final review")+" · "+esc(reviewExamName(l)):T2("Lição","Lesson")+(topicExLab(d,t)?" · "+esc(topicExLab(d,t)):"")}${!rv&&t?" "+wtPill(d.id,t.id):""}</div><h1>${esc(l.title)}</h1></div>
    <div class="row" id="lbtns">${practiceTop}<button class="btn small" data-act="lessonPdf" title="${T2("Baixa a lição em PDF: escolha o conteúdo, o gabarito, a coluna para anotar e as cores","Download the lesson as PDF: pick content, answer key, notes column and colors")}">⬇ ${T2("Exportar PDF","Export PDF")}</button><button class="btn small" data-act="tocTog" id="tocTog" hidden></button>${lsnBar(l,{read:`<button type="button" class="btn small ghost" data-act="lread" title="${T2("Modo leitura: esconde menus e barras (Esc sai)","Reading mode: hides menus and bars (Esc exits)")}" aria-label="${T2("Modo leitura","Reading mode")}">📖</button>`})}</div>
    ${rvV?annSurfaceHTML("L:"+l.id+"#v","L:"+l.id,`<article class="lesson rvv" lang="pt-BR">${rvV}</article>`):""}
-   ${rv?rvBarHTML(l):topicLinksHTML(t)}
+   ${rv?rvBarHTML(l):topicLinksHTML(t).replace('class="panel tlinks"','class="panel tlinks tl-top"')}
    <div class="lwrap">${annSurfaceHTML("L:"+l.id,"L:"+l.id,`<article class="lesson${rv?" review":""}" lang="pt-BR">${rv?rvWeights(l.discipline,rvSplit(l).body):lsnHtml(l)}</article>`)}<nav class="ltoc" id="ltoc" hidden></nav></div>
+   ${rv?"":topicLinksHTML(t).replace('class="panel tlinks"','class="panel tlinks tl-end"')}
    ${rv?"":pracHTML(pctx).replace(/<\/div>\s*$/,"")+(curMode()==="steps"?"":`<div class="seg" role="group" aria-label="Padrão" style="align-self:flex-start">${["ufpr","usmle","all","banco","tudo"].map(x=>`<button type="button" data-std="${x}" aria-pressed="${set().std===x}">${tr("std_"+x)}</button>`).join("")}</div>`)+"</div>"}
    ${prevL||nextL?`<div class="lnavrow">${navL(prevL,-1)||"<span></span>"}${navL(nextL,1)}</div>`:""}
    ${l.sources?.length?`<div class="box src"><h3>${tr("source")}</h3>${l.sources.map(s=>esc(s)).join("<br>")}</div>`:""}`; if(rv) rvApply(); lessonToc(); srLessonHl(); lbtnsWatch(); }
@@ -3484,7 +3517,9 @@ function tocPopOpen(a){ const pane=a?.closest(".qlesson"), sh=a?.closest(".sheet
   S.tocPopEls=els; let cur=0; els.forEach((h,i)=>{ if(h.getClientRects().length&&h.getBoundingClientRect().top<140) cur=i; });
   const subOk=els.some(h=>h.tagName==="H2");
   const items=els.map((h,i)=>{ const v=h.classList.contains("call"); const t=v?((h.querySelector(".ct")?.textContent||"").split("·")[0].trim()||T2("Na véspera","Night before")):h.textContent; return `<li><button type="button" data-act="tocPopGo" data-i="${i}" class="${v?"vesp":h.tagName==="H3"&&subOk?"sub":""}${i===cur?" on":""}">${esc(t)}</button></li>`; }).join("");
-  tocPopClose(); const d=document.createElement("div"); d.id="tocPop"; d.innerHTML=`<div class="tpbg" data-act="tocPopX"></div><div class="tpbox" role="dialog" aria-label="${T2("Tópicos da lição","Lesson contents")}"><div class="tph">${head}<button type="button" class="btn small ghost" data-act="tocPopX" aria-label="${T2("Fechar","Close")}">✕</button></div>${els.length?`<div class="tpl">${T2("Tópicos","Contents")}</div><ol>${items}</ol>`:""}${foot}</div>`;
+  // temas da disciplina no ☰ (no celular a lista lateral fica escondida para a lição abrir no texto)
+  const tem=LL.length>1&&!WIDE_L.matches?`<div class="tpl">${T2("Temas","Topics")} · ${LL.length}</div><ol>${LL.map((x,i)=>`<li><button type="button" ${x.id===l.id?`class="on" aria-current="true"`:`data-act="tocPopL" data-id="${esc(x.id)}"`}>${i+1} · ${esc(topicName(x.discipline,x.topic)||x.title||"")}</button></li>`).join("")}</ol>`:"";
+  tocPopClose(); const d=document.createElement("div"); d.id="tocPop"; d.innerHTML=`<div class="tpbg" data-act="tocPopX"></div><div class="tpbox" role="dialog" aria-label="${T2("Tópicos da lição","Lesson contents")}"><div class="tph">${head}<button type="button" class="btn small ghost" data-act="tocPopX" aria-label="${T2("Fechar","Close")}">✕</button></div>${els.length?`<div class="tpl">${T2("Tópicos","Contents")}</div><ol>${items}</ol>`:""}${tem}${foot}</div>`;
   document.body.appendChild(d); d.querySelector("button.on")?.scrollIntoView({block:"center"}); }
 function tocPopClose(){ document.getElementById("tocPop")?.remove(); }
 function tocPopGo(i){ const h=S.tocPopEls?.[i]; tocPopClose(); if(!h) return; lfullReveal(h); requestAnimationFrame(()=>h.scrollIntoView({behavior:"smooth",block:"start"})); }
@@ -3620,6 +3655,8 @@ function pdfThemeKey(o){ let k=o.theme==="app"?lessonBg():o.theme;
   if(k==="off"){ const r=document.documentElement.getAttribute("data-theme"); k=r==="dark"||(r!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"; }
   return PTHEME[k]?k:"sepia"; }
 const fsafe=s=>String(s||"").replace(/[\/\\:*?"<>|]/g,"").replace(/\s+/g," ").trim();
+// rótulo da prova do tema; some quando a disciplina tem uma prova só que vale para tudo (ex.: "PG" do 6º sem cronograma)
+function topicExLab(d,t){ const E=d?.exams||[]; return !t?.exam||(E.length===1&&E[0].all)?"":t.exam; }
 function topicExam(t){ const m=String(t?.exam||"").match(/^P\d/i); return m?m[0].toUpperCase():""; }
 // nome do arquivo: "Disciplina - P2 - 01 Tema" (+ sufixo)
 function pdfName(d,t,suf){ const i=(d?.topics||[]).findIndex(x=>x.id===t?.id), n=nm(t);
@@ -4037,8 +4074,8 @@ function bankTable(list){ const en=set().lang==="en"; const so=S.bankSort||(S.ba
   rows.sort((a,b)=>{ const x=a[k], y=b[k]; const v=typeof x==="string"? x.localeCompare(y,"pt") : x-y; return (v||a.n-b.n)*dir; });
   const ago=ts=>{ if(!ts) return "—"; const d=Math.floor((startOfDay(now())-startOfDay(ts))/DAY); return d<=0?(en?"today":"hoje"):d===1?(en?"yesterday":"ontem"):d+(en?" d ago":" d"); };
   const th=(key,label,cls="")=>`<th class="${cls}"><button type="button" data-act="bankSort" data-val="${key}" aria-sort="${k===key?(dir>0?"ascending":"descending"):"none"}">${label}${k===key?(dir>0?" ↑":" ↓"):""}</button></th>`;
-  const hasUw=rows.length>0&&rows.every(x=>x.std==="usmle"); return `<div class="panel" style="padding:6px 6px 2px"><div class="btbl-w"><table class="btbl"><thead><tr>${th("n","#","num")}${th("t",en?"Question":"Enunciado")}${th("sub",en?"Subtopic":"Subtema")}${th("orig",en?"Source":"Origem")}${hasUw?"":th("pri",en?"Priority":"Prior.")}${th("std",en?"Std":"Padrão")}${th("acc",en?"Correct":"Acerto","num")}${th("last",en?"Last":"Última","num")}</tr></thead><tbody>
-   ${rows.map(x=>{ const st=status(x.q.id); return `<tr data-act="bankOpen" data-q="${esc(x.q.id)}" tabindex="0"><td class="num mono">${x.n+1}</td><td class="bt"><span>${safe(x.t)}</span>${isMarked(x.q.id)?' <span title="'+tr("markedReview")+'">🔖</span>':""}${x.q.i18n?.[set().lang]?.outdated||x.q.i18n?.pt?.outdated?` <span class="tag old">${en?"Outdated":"Defasada"}</span>`:""}</td><td class="bs">${esc(x.sub)}</td><td>${x.q.exam?`<span class="tag real">${esc(x.orig)}</span>`:`<span class="muted">${esc(x.orig)}</span>`}</td>${x.std==="usmle"?"":`<td><span class="stars p${x.pri}" title="${T2("Prioridade","Priority")} ${x.pri}">${STARS(x.pri)}</span></td>`}<td><span class="tag std ${x.std==="usmle"?"usmle":""}">${x.std.toUpperCase()}</span></td><td class="num"><span class="st ${st}">${x.r?`${x.r.nOk||0}/${x.r.n}`:"·"}</span></td><td class="num muted">${ago(x.last)}</td></tr>`; }).join("") || `<tr><td colspan="8"><p class="empty">${tr("none")}</p></td></tr>`}</tbody></table></div></div>`; }
+  const hasUw=rows.length>0&&rows.every(x=>x.std==="usmle"), oneSub=new Set(rows.map(x=>x.sub)).size<=1; return `<div class="panel" style="padding:6px 6px 2px"><div class="btbl-w"><table class="btbl"><thead><tr>${th("n","#","num")}${th("t",en?"Question":"Enunciado")}${oneSub?"":th("sub",en?"Subtopic":"Subtema")}${th("orig",en?"Source":"Origem")}${hasUw?"":th("pri",en?"Priority":"Prior.")}${th("std",en?"Std":"Padrão")}${th("acc",en?"Correct":"Acerto","num")}${th("last",en?"Last":"Última","num")}</tr></thead><tbody>
+   ${rows.map(x=>{ const st=status(x.q.id); return `<tr data-act="bankOpen" data-q="${esc(x.q.id)}" tabindex="0"><td class="num mono">${x.n+1}</td><td class="bt"><span>${safe(x.t)}</span>${isMarked(x.q.id)?' <span title="'+tr("markedReview")+'">🔖</span>':""}${x.q.i18n?.[set().lang]?.outdated||x.q.i18n?.pt?.outdated?` <span class="tag old">${en?"Outdated":"Defasada"}</span>`:""}</td>${oneSub?"":`<td class="bs">${esc(x.sub)}</td>`}<td>${x.q.exam?`<span class="tag real">${esc(x.orig)}</span>`:`<span class="muted">${esc(x.orig)}</span>`}</td>${x.std==="usmle"?"":`<td><span class="stars p${x.pri}" title="${T2("Prioridade","Priority")} ${x.pri}">${STARS(x.pri)}</span></td>`}<td><span class="tag std ${x.std==="usmle"?"usmle":""}">${x.std.toUpperCase()}</span></td><td class="num"><span class="st ${st}">${x.r?`${x.r.nOk||0}/${x.r.n}`:"·"}</span></td><td class="num muted">${ago(x.last)}</td></tr>`; }).join("") || `<tr><td colspan="8"><p class="empty">${tr("none")}</p></td></tr>`}</tbody></table></div></div>`; }
 WIDE_B.addEventListener?.("change",()=>{ if(S.view==="bank") render(); });
 function openSheet(html, onMount, cls){
   if(!$("#layer").innerHTML){ try{ history.pushState(Object.assign({v:S.view},S.tuB!=null&&tuOn()?{tb:S.tuB}:{},{sheet:1}),"",location.hash||"#"+S.view); S.sheetPushed=true; }catch(e){} }
@@ -4070,6 +4107,13 @@ function bankPreview(id){
 }
 
 /* ---------- SETTINGS ---------- */
+// 31/12/2026: meta do UWorld, previsão do Step 1 e datas das provas (as mesmas do Plano) nos Ajustes
+function stSetHTML(st){ const g=uwGoal();
+  const exs=[]; for(const d of discs()) for(const ex of (d.exams||[])) exs.push([d,ex]);
+  return `<div class="field"><span class="flabel">${T2("Meta diária do UWorld","Daily UWorld goal")}</span><div class="chips">${[0,5,10,20,40].map(k=>`<button type="button" class="chip" data-uwg="${k}" aria-pressed="${g===k}">${k?k:T2("Desligada","Off")}</button>`).join("")}</div></div>
+   <div class="field"><span class="flabel">${T2("Step 1 · previsão (mês)","Step 1 · estimate (month)")}</span><div class="row" style="gap:8px;flex-wrap:wrap"><input type="month" data-stprev value="${esc(st.stepPrev||STEP_PREV)}" style="max-width:200px"><button class="btn small" data-act="stepDate">${T2("Data marcada do Step","Booked Step date")}</button></div></div>
+   ${exs.length?`<details class="adv"><summary>${T2("Datas das provas","Exam dates")} · ${exs.filter(([d,ex])=>planExDate(d,ex)!=null).length}/${exs.length}</summary><p class="lede" style="font-size:12.5px;margin:6px 0 8px">${T2("As mesmas do Plano. Valem para a contagem do Início e para a Trilha mínima.","Same as the Plan. Used by the Home countdown.")}</p>
+     ${exs.map(([d,ex])=>{ const k=exKey(d,ex), v=PL().dates[k]||(()=>{ const t=examDate(ex); return t==null?"":new Date(t).toISOString().slice(0,10); })(); return `<label class="sel" style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:4px 0"><span style="font-size:13.5px">${esc(nm(d))} · ${esc(nm(ex))}</span><input type="date" data-pdate="${esc(k)}" value="${esc(v)}"></label>`; }).join("")}</details>`:""}`; }
 function openSettings(){
   const st=set();
   openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("settings")}</h2><button class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div>
@@ -4077,6 +4121,7 @@ function openSettings(){
    <div class="field"><span class="flabel">${tr("theme")}</span><div class="chips">${[["sys",tr("tSys")],["light",tr("tLight")],["dark",tr("tDark")]].map(([k,l])=>`<button type="button" class="chip" data-sett="${k}" aria-pressed="${st.theme===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${T2("Fundo da lição","Lesson background")}</span><div class="chips">${[["sepia",T2("Sépia","Sepia")],["light",T2("Claro","Light")],["dark",T2("Escuro","Dark")],["off",T2("Seguir o tema","Follow theme")]].map(([k,l])=>`<button type="button" class="chip" data-setll="${k}" aria-pressed="${lessonBg()===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${tr("font")}</span><div class="chips">${[[0.92,"A−"],[1,"A"],[1.1,"A+"],[1.2,"A++"]].map(([k,l])=>`<button type="button" class="chip" data-setf="${k}" aria-pressed="${Number(st.fs)===k}">${l}</button>`).join("")}</div></div>
+   ${stSetHTML(st)}
    <div class="toggle"><span>${set().lang==="en"?"Focus mode in sessions (hides menus)":"Modo foco nas sessões (esconde menus)"}</span><button type="button" class="switch" role="switch" data-act="toggleFocus" aria-checked="${st.focus!==false}" aria-label="Modo foco"></button></div>
    <div class="toggle annauto-row"><span>${T2("Lição e questão sempre prontas para a caneta (só a caneta escreve; o dedo rola, marca a alternativa e desliza)","Lessons and questions always ready for the pen (only the pen writes; finger scrolls, picks and swipes)")}</span><button type="button" class="switch" role="switch" data-act="toggleAnnAuto" aria-checked="${annPref("auto","0")==="1"}" aria-label="${T2("Lição sempre pronta para a caneta","Lessons always ready for the pen")}"></button></div>
    <div class="row"><button class="btn small" data-act="penTest">🖊 ${T2("Testar S Pen","Test S Pen")}</button></div>
@@ -4703,6 +4748,7 @@ document.addEventListener("click", async e=>{
   const rvc=e.target.closest("article.lesson.review td.rvx"); if(rvc&&!e.target.closest("a")){ rvc.classList.toggle("peek"); return; }
   const pdo=e.target.closest("[data-pdfo]"); if(pdo){ const k=pdo.dataset.pdfo; let v=pdo.dataset.v; if(k==="pri") v=Number(v); if(k==="one") v=v==="true"; set().pdfOpt=Object.assign(pdfOpt(),{[k]:v}); saveProg(); pdfOptSheet(); return; }
   const sll=e.target.closest("[data-setll]"); if(sll){ set().lessonLight=sll.dataset.setll; applyLessonLight(); saveProg(); openSettings(); return; }
+  const ug=e.target.closest("[data-uwg]"); if(ug){ set().uwGoal=Number(ug.dataset.uwg); saveProg(); render(); openSettings(); return; }
   const sf=e.target.closest("[data-setf]"); if(sf){ set().fs=Number(sf.dataset.setf); applyTheme(); saveProg(); openSettings(); return; }
   const gb=e.target.closest("[data-g]"); if(gb&&S.gen){ const k=gb.dataset.g; S.gen[k]= k==="qty"?Number(gb.dataset.v):gb.dataset.v; openGen(); return; }
   const a=e.target.closest("[data-act]"); if(!a) return; const act=a.dataset.act;
@@ -4861,6 +4907,8 @@ document.addEventListener("click", async e=>{
   if(act==="stepDate"){ e.preventDefault(); return openStepDate(); }
   if(act==="stepDateSave"){ const v1=$("#sdS1")?.value||"", v2=$("#sdS2")?.value||""; set().stepDate={s1:v1||undefined,s2:v2||undefined}; saveProg(); closeSheet(); return render(); }
   if(act==="pocket") return startPocket();
+  if(act==="uwGoal") return startUwGoal();
+  if(act==="openSettings"){ e.preventDefault(); return openSettings(); }
   if(act==="bridgeGo") return bridgeGo(S.session&&S.session.bridge);
   if(act==="trgDo") return trgDo();
   if(act==="trgUndo") return trgUndo();
@@ -4909,6 +4957,7 @@ document.addEventListener("click", async e=>{
 });
 document.addEventListener("input", e=>{ const dw=e.target.closest?.("textarea[data-dsw]"); if(dw){ dwSet(dw.dataset.dsw,{t:dw.value}); clearTimeout(dwSave.t); dwSave.t=setTimeout(saveProg,900); return; } if(e.target.id!=="srQ") return; clearTimeout(srRefresh.it); srRefresh.it=setTimeout(()=>{ S.srch.text=e.target.value; srRefresh(); },180); });
 document.addEventListener("change", e=>{
+  const sp=e.target.closest("[data-stprev]"); if(sp){ if(sp.value) set().stepPrev=sp.value; else delete set().stepPrev; saveProg(); render(); return; }
   const di=e.target.closest("[data-pdate]"); if(di){ const P=PL(); if(di.value) P.dates[di.dataset.pdate]=di.value; else delete P.dates[di.dataset.pdate]; saveProg(); render(); return; }
   const ci=e.target.closest("[data-pinc]"); if(ci){ const P=PL(); if(ci.checked) delete P.hide[ci.dataset.pinc]; else P.hide[ci.dataset.pinc]=1; saveProg(); render(); }
 });

@@ -2225,7 +2225,7 @@ function heroHTML(qs){
   if(curMode()==="steps"){ const sd=stepDates()[0]; const seen=qs.filter(q=>rec(q.id)), ok=seen.filter(q=>rec(q.id).ok);
     return `<div class="hero" style="--dc:var(--usmle)"><div class="eyebrow">${sd?esc(sd.n):T2("Próximo Step","Next Step")}</div>
       ${sd?`<div class="hrow"><div class="big">${sd.days}</div><div class="hl"><b>${T2(sd.days===1?"dia":"dias",sd.days===1?"day":"days")}</b><small>${fmtDM(sd.dt)} · <a href="#" data-act="stepDate">${T2("alterar","change")}</a></small></div></div>`
-        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("previsão","estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`}
+        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("previsão","estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar previsão","change estimate")}</a> · <a href="#" data-act="stepDate">${T2("marcar data","set date")}</a></small></div></div>`}
       ${uwGoalHTML()}
       <div class="hbar"><div class="row" style="justify-content:space-between"><span>UWorld · ${seen.length}/${qs.length} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(ok.length,seen.length)}</b></span></div>
       <div class="track"><i class="ok" style="width:${qs.length?100*ok.length/qs.length:0}%"></i><i class="bad" style="width:${qs.length?100*(seen.length-ok.length)/qs.length:0}%"></i></div></div></div>`; }

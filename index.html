@@ -5057,12 +5057,19 @@ async function fetchAll(){
     if(c.data) S.catalog=c.data.data;
     // questões: download completo só na primeira vez ou a cada 12 h (pega também as apagadas); nas voltas ao app,
     // só o que mudou desde a última leitura (updated_at do servidor) — economiza dados no 4G
-    const M=S.qsMeta||{}, tNow=Date.now(), full=!S.qs.size||!M.at||tNow-(M.full||0)>12*3600e3;
+    // 31/12/2026: a publicação agora só regrava o que mudou, então o download completo fica semanal;
+    // a cada 12 h baixa só a lista de ids (poucos KB) para tirar o que foi apagado no repositório
+    const M=S.qsMeta||{}, tNow=Date.now(), full=!S.qs.size||!M.at||tNow-(M.full||0)>7*86400e3;
     if(full||tNow-(S.qsFetchT||0)>60e3){
       const qs=full?new Map():S.qs, ls=full?new Map():S.lessons, tu=full?{}:Object.assign({},S.tutor||{}); let from=0, maxAt=full?"":M.at;
       for(;;){ let rq=SB.from("questions").select("id,data,updated_at"); if(!full) rq=rq.gte("updated_at",M.at); const r=await rq.order("id").range(from, from+999); if(r.error) throw r.error;
         r.data.forEach(x=>{ if(x.updated_at&&x.updated_at>maxAt) maxAt=x.updated_at; const o=rowToQ(x); if(o.kind==="lesson"){ ls.set(o.id,o); qs.delete(o.id); } else if(o.kind==="tutor") tu[o.id]=o; else qs.set(o.id,o); }); if(r.data.length<1000) break; from+=1000; }
-      S.qs=qs; S.lessons=ls; S.tutor=tu; S.qsFetchT=tNow; S.qsMeta={at:maxAt||M.at||"", full:full?tNow:M.full}; }
+      let ids=M.ids||0;
+      if(!full&&tNow-(M.ids||0)>12*3600e3){ const all=new Set(); let f2=0;
+        for(;;){ const r=await SB.from("questions").select("id").order("id").range(f2,f2+999); if(r.error) throw r.error; r.data.forEach(x=>all.add(x.id)); if(r.data.length<1000) break; f2+=1000; }
+        if(all.size){ for(const k of [...qs.keys()]) if(!all.has(k)) qs.delete(k); for(const k of [...ls.keys()]) if(!all.has(k)) ls.delete(k); for(const k of Object.keys(tu)) if(!all.has(k)) delete tu[k]; }
+        ids=tNow; }
+      S.qs=qs; S.lessons=ls; S.tutor=tu; S.qsFetchT=tNow; S.qsMeta={at:maxAt||M.at||"", full:full?tNow:M.full, ids:full?tNow:ids}; }
     const p=await SB.from("progress").select("state,updated_at").eq("user_id",S.uid).maybeSingle();
     if(p.error) throw p.error;
     if(p.data?.state){ const remote=p.data.state, dirty=progDirty(); S.remoteAt=p.data.updated_at?Date.parse(p.data.updated_at):0;

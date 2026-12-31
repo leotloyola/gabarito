@@ -2002,6 +2002,29 @@ let saveTimer=null, saving=false, saveAgain=false, retryTimer=null, retryMs=1500
 // alterações ainda não enviadas ficam marcadas também no aparelho (sobrevive a fechar o app)
 function progDirty(on){ if(on===undefined){ try{ return localStorage.getItem("gab.dirty")==="1"; }catch(_){ return !!S.dirty; } } S.dirty=on; try{ on?localStorage.setItem("gab.dirty","1"):localStorage.removeItem("gab.dirty"); }catch(_){} }
 function saveProg(){ cacheSaveProg(); S.saveN=(S.saveN||0)+1; progDirty(true); syncLabel(); if(!S.db||!S.uid) return; clearTimeout(saveTimer); saveTimer=setTimeout(flushProg, 1200); }
+/* 31/12/2026: anotações (≈2/3 do progresso) numa linha própria do Supabase (catalog "ann:<uid>", só o dono grava),
+   enviadas só quando mudam e no máximo a cada 30 s. O progresso enviado a cada resposta vai sem elas.
+   Segurança: só tira as anotações do progresso depois que a linha própria foi gravada ao menos uma vez neste aparelho;
+   aparelho com versão antiga continua mandando o progresso completo e o syncMerge junta (nada se perde). */
+const ANNX={at:0, sent:"", t:0, loaded:false};
+function annSig(){ const a=S.prog.annotations||{}; let s=""; for(const k of Object.keys(a).sort()) s+=k+":"+(+a[k]?.ts||0)+":"+(a[k]?.strokes?.length||0)+"|"; return s; }
+function annRowId(){ return "ann:"+S.uid; }
+function annxSave(){ IDB.set("annx",{at:ANNX.at,sent:ANNX.sent,uid:S.uid}).catch(()=>{}); }
+async function annxLoad(){ if(ANNX.loaded) return; ANNX.loaded=true; try{ const x=await IDB.get("annx"); if(x&&x.uid===S.uid){ ANNX.at=+x.at||0; ANNX.sent=x.sent||""; } }catch(e){} }
+async function annPull(){ if(!S.owner||!S.uid||typeof SB==="undefined"||!SB?.from) return; await annxLoad();
+  const h=await SB.from("catalog").select("updated_at").eq("id",annRowId()).maybeSingle(); if(h.error) throw h.error;
+  const ra=h.data?.updated_at?Date.parse(h.data.updated_at):0; if(!ra||ra===ANNX.at) return;
+  const r=await SB.from("catalog").select("data,updated_at").eq("id",annRowId()).maybeSingle(); if(r.error) throw r.error;
+  const rem=r.data?.data?.a; if(rem&&typeof rem==="object"){ const before=annSig(); S.prog.annotations=mergeStampedMap(S.prog.annotations,rem); if(annSig()!==before){ cacheSaveProg(); try{ if(S.view==="lesson"||S.view==="study"||S.view==="review") render(); }catch(e){} } }
+  ANNX.at=r.data?.updated_at?Date.parse(r.data.updated_at):ra; annxSave(); }
+// devolve true quando a linha das anotações está em dia com este aparelho (aí o progresso pode ir sem elas)
+async function annPush(force){ if(!S.owner||!S.uid||typeof SB==="undefined"||!SB?.from) return false; await annxLoad();
+  const sig=annSig(); if(ANNX.at&&sig===ANNX.sent) return true;
+  if(!force&&ANNX.at&&Date.now()-ANNX.t<30000){ clearTimeout(ANNX.timer); ANNX.timer=setTimeout(()=>{ progDirty(true); flushProg(); },30000-(Date.now()-ANNX.t)+50); return true; }
+  await annPull(); const sig2=annSig(), at=new Date().toISOString();
+  const {error}=await SB.from("catalog").upsert({id:annRowId(), data:{v:1,a:S.prog.annotations||{}}, updated_at:at}); if(error) throw error;
+  ANNX.at=Date.parse(at); ANNX.sent=sig2; ANNX.t=Date.now(); annxSave(); return true; }
+function progForCloud(annOk){ const o=JSON.parse(JSON.stringify(S.prog)); if(annOk){ delete o.annotations; o.annExt=1; } return o; }
 async function flushProg(){
   if(!S.db||!S.uid) return;
   if(saving){ saveAgain=true; return; } saving=true; clearTimeout(retryTimer); const n0=S.saveN||0;
@@ -2010,9 +2033,10 @@ async function flushProg(){
     if(typeof SB!=="undefined"&&SB?.from){ const h=await SB.from("progress").select("updated_at").eq("user_id",S.uid).maybeSingle(); if(h.error) throw h.error;
       const ra=h.data?.updated_at?Date.parse(h.data.updated_at):0;
       if(ra&&ra!==S.remoteAt){ const r=await SB.from("progress").select("state,updated_at").eq("user_id",S.uid).maybeSingle(); if(r.error) throw r.error; if(r.data?.state) S.prog=syncMerge(S.prog,r.data.state,true); cacheSaveProg(); } }
-    const at=new Date().toISOString(); await S.db.doc("data/users/"+S.uid+"/state").set(JSON.parse(JSON.stringify(S.prog)),at); S.remoteAt=Date.parse(at);
+    let annOk=false; try{ annOk=await annPush(document.visibilityState==="hidden"); }catch(e){ annOk=false; }
+    const at=new Date().toISOString(); await S.db.doc("data/users/"+S.uid+"/state").set(progForCloud(annOk),at); S.remoteAt=Date.parse(at);
     if((S.saveN||0)===n0) progDirty(false); S.syncAt=Date.now(); retryMs=15000; setSync("on"); }
-  catch(e){ setSync("warn"); clearTimeout(retryTimer); retryTimer=setTimeout(()=>{ if(progDirty()) flushProg(); },retryMs); retryMs=Math.min(retryMs*2,300000); }
+  catch(e){ console.error(e); setSync("warn"); clearTimeout(retryTimer); retryTimer=setTimeout(()=>{ if(progDirty()) flushProg(); },retryMs); retryMs=Math.min(retryMs*2,300000); }
   finally{ saving=false; if(saveAgain){ saveAgain=false; flushProg(); } }
 }
 
@@ -5076,6 +5100,7 @@ async function fetchAll(){
       const merged=syncMerge(S.prog,remote,dirty); S.prog=merged;
       if(dirty||progSig(merged)!==progSig(remote)) saveProg(); else { progDirty(false); S.syncAt=Date.now(); } }
     else if(Object.keys(S.prog.q).length) saveProg();
+    try{ await annPull(); if(ANNX.at&&annSig()!==ANNX.sent) saveProg(); else if(!ANNX.at&&S.owner&&Object.keys(S.prog.annotations||{}).length) saveProg(); }catch(e){ console.warn("anotações", e); }
     applyTheme(); setSync("on"); cacheSave();
   }catch(e){ console.error(e); setSync("off"); }
   const rest=posRestore();
@@ -5188,7 +5213,7 @@ const _renderOrig=render;
 render=function(){ _renderOrig.apply(this,arguments); posSave(); if(S.posY){ const y=S.posY; S.posY=0; requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:y}))); } };
 (()=>{ let t=null; window.addEventListener("scroll",()=>{ if(!posDone||t) return; t=setTimeout(()=>{ t=null; posSaveY(); },400); },{passive:true});
   const flush=()=>{ posSave(); posSaveY(); };
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") flush(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ flush(); if(progDirty()||(ANNX.at&&annSig()!==ANNX.sent)){ clearTimeout(saveTimer); flushProg(); } } });
   window.addEventListener("pagehide",flush);
   /* respostas/avanço mudam S.session sem render completo em alguns caminhos: grava também ao tocar/teclar */
   document.addEventListener("click",()=>setTimeout(posSave,60),true);

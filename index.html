@@ -2200,17 +2200,37 @@ function todayStats(){ const t0=Math.round(startOfDay(now())/1000), m=curMode();
   for(let i=(S.prog.ev||[]).length-1;i>=0;i--){ const e=S.prog.ev[i]; if(e[0]<t0) break; const q=S.qs.get(e[1]); if(q&&modeOfDisc(q.discipline)!==m) continue; n++; if(e[2]) ok++; if(e[4]>0) sec+=Math.min(300,e[4]); }
   const today=startOfDay(now()); let streak=0; for(let i=0;i<400;i++){ const k=dayKey(new Date(today-i*DAY)); if(S.prog.log[k]?.n) streak++; else if(i>0) break; }
   return {n,ok,min:Math.round(sec/60),streak}; }
-const STEP_DEF={s1:"2027-06-14"}; // provisória (Léo ainda sem data marcada)
+const STEP_DEF={}; // 31/12/2026: Léo ainda não marcou; previsão "fim de 2027 ou início de 2028" (stepPrev), sem contagem de dias
+const STEP_PREV="2027-12";
+function stepPrevTxt(){ const v=set().stepPrev||STEP_PREV, m=/^(\d{4})-(\d{2})$/.exec(v); if(!m) return ""; const ms=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"], me=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return T2(ms[+m[2]-1]+"/"+m[1], me[+m[2]-1]+" "+m[1]); }
+// meta diária do UWorld (31/12/2026): padrão 10, 0 = desligada (Ajustes)
+function uwGoal(){ const g=set().uwGoal; return g==null?10:Math.max(0,+g||0); }
+function uwToday(){ const t0=startOfDay(now())/1000; const seen=new Set(); for(const e of S.prog.ev||[]){ if(!Array.isArray(e)||e[0]<t0) continue; const q=S.qs.get(e[1]); if(q&&q.discipline==="usmle") seen.add(e[1]); } return seen.size; }
+function uwGoalHTML(){ const g=uwGoal(); if(!g) return ""; const n=uwToday(), pool=uwPool(); if(!pool.length) return ""; const done=n>=g;
+  return `<div class="hbar"><div class="row" style="justify-content:space-between"><span>${T2("Meta de hoje","Today's goal")} · UWorld <b>${Math.min(n,g)}/${g}</b>${done?" ✓":""}</span><button class="btn small${done?"":" primary"}" data-act="uwGoal">${done?T2("Fazer mais "+g,"Do "+g+" more"):T2("Fazer "+(g-n)+" do UWorld","Do "+(g-n)+" UWorld")}</button></div>
+    <div class="track"><i class="ok" style="width:${Math.min(100,100*n/g)}%"></i></div></div>`; }
+function startUwGoal(){ const g=uwGoal()||10, n=uwToday(), k=Math.max(1,n>=g?g:g-n), end=startOfDay(now())+DAY, pool=uwPool();
+  const due=pool.filter(q=>{ const r=rec(q.id); return r&&r.due!=null&&r.due<end&&!isArch(q.id); }), fresh=pool.filter(q=>!rec(q.id));
+  // novas: embaralhadas pelo dia (estável no dia), revisões vencidas primeiro até metade
+  const day=dayKey(new Date(now())), h=x=>{ let v=0; for(const c of x+day) v=(v*31+c.charCodeAt(0))|0; return v; };
+  fresh.sort((a,b)=>h(a.id)-h(b.id)); const L=[...due.slice(0,Math.floor(k/2)),...fresh].slice(0,k);
+  if(!L.length) return toast(T2("Nenhuma questão do UWorld disponível","No UWorld questions available"));
+  S.fcDeck=null; S.setup=null; S.tuB=null; S.session=buildSession("study",L,Object.assign(defaultSetup(),{mode:"study",count:0,order:"seq",shuffleO:false})); S.session.from="uwgoal"; go("study"); window.scrollTo({top:0}); }
 function stepDates(){ const o=set().stepDate||STEP_DEF; const today=startOfDay(now());
   return [["s1","Step 1"],["s2","Step 2 CK"]].filter(([k])=>o[k]).map(([k,n])=>{ const dt=startOfDay(new Date(o[k]+"T12:00:00").getTime()); return {k,n,dt,days:Math.round((dt-today)/DAY)}; }).filter(x=>x.days>=0).sort((a,b)=>a.dt-b.dt); }
 function heroHTML(qs){
   if(curMode()==="steps"){ const sd=stepDates()[0]; const seen=qs.filter(q=>rec(q.id)), ok=seen.filter(q=>rec(q.id).ok);
     return `<div class="hero" style="--dc:var(--usmle)"><div class="eyebrow">${sd?esc(sd.n):T2("Próximo Step","Next Step")}</div>
       ${sd?`<div class="hrow"><div class="big">${sd.days}</div><div class="hl"><b>${T2(sd.days===1?"dia":"dias",sd.days===1?"day":"days")}</b><small>${fmtDM(sd.dt)} · <a href="#" data-act="stepDate">${T2("alterar","change")}</a></small></div></div>`
-        :`<p class="lede" style="margin:6px 0 10px">${T2("Sem data marcada.","No date set.")}</p><button class="btn small primary" data-act="stepDate">${T2("Definir data do Step","Set Step date")}</button>`}
+        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("previsão","estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`}
+      ${uwGoalHTML()}
       <div class="hbar"><div class="row" style="justify-content:space-between"><span>UWorld · ${seen.length}/${qs.length} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(ok.length,seen.length)}</b></span></div>
       <div class="track"><i class="ok" style="width:${qs.length?100*ok.length/qs.length:0}%"></i><i class="bad" style="width:${qs.length?100*(seen.length-ok.length)/qs.length:0}%"></i></div></div></div>`; }
-  const xs=examReadiness(), x=xs[0]; if(!x) return `<div class="hero"><div class="eyebrow">${T2("Próxima prova","Next exam")}</div><p class="lede" style="margin:6px 0 0">${T2("Nenhuma prova com data neste período.","No dated exam in this term.")}</p></div>`;
+  const xs=examReadiness(), x=xs[0]; if(!x){ const sd=stepDates()[0];
+    return `<div class="hero" style="--dc:var(--usmle)"><div class="eyebrow">${T2("Sem prova com data · Step 1","No dated exam · Step 1")}</div>
+      ${sd?`<div class="hrow"><div class="big">${sd.days}</div><div class="hl"><b>${esc(sd.n)}</b><small>${fmtDM(sd.dt)} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`
+        :`<div class="hrow"><div class="big" style="font-size:34px">${esc(stepPrevTxt())}</div><div class="hl"><b>${T2("Step 1 · previsão","Step 1 · estimate")}</b><small>${T2("sem data marcada","no date set")} · <a href="#" data-act="openSettings">${T2("alterar","change")}</a></small></div></div>`}
+      ${uwGoalHTML()||`<p class="lede" style="margin:6px 0 0;font-size:13px">${T2("Datas das provas do semestre: Ajustes.","Exam dates: Settings.")}</p>`}</div>`; }
   return `<div class="hero" style="--dc:${discColor(x.d)}"><div class="eyebrow">${ddot(x.d)}${T2("Próxima prova","Next exam")}</div>
     <div class="hrow"><div class="big">${x.days}</div><div class="hl"><b>${esc(nm(x.d))}</b><small>${esc(nm(x.ex))} · ${T2(x.days===1?"falta 1 dia":`faltam ${x.days} dias`,x.days===1?"1 day left":`${x.days} days left`)}</small></div></div>
     ${x.e3?`<div class="hbar"><div class="row" style="justify-content:space-between"><span>★★★ ${x.e3s}/${x.e3} ${T2("feitas","done")}</span><span>${T2("acerto","accuracy")} <b>${pct(x.e3o,x.e3s)}</b></span></div>
@@ -2826,7 +2846,7 @@ function vResult(v){
 
 /* ---------- STATS (banco inteiro) ---------- */
 function examReadiness(onlyDisc){ const today=startOfDay(now()), end=today+DAY; const allQ=[...S.qs.values()].filter(stdOk); const exams=[];
-  for(const d of discs()){ if(onlyDisc&&d.id!==onlyDisc) continue; const tps=d.topics||[]; for(const ex of (d.exams||[])){ const dt=examDate(ex); if(dt==null||dt<today) continue;
+  for(const d of discs()){ if(onlyDisc&&d.id!==onlyDisc) continue; const tps=d.topics||[]; for(const ex of (d.exams||[])){ const dt=planExDate(d,ex); if(dt==null||dt<today) continue;
       const tids=new Set(tps.filter(t=>ex.all||t.exam===ex.id).map(t=>t.id)); const qs=allQ.filter(q=>q.discipline===d.id&&tids.has(q.topic)); if(!qs.length) continue;
       const seen=qs.filter(q=>rec(q.id)), ok=seen.filter(q=>rec(q.id).ok), due=qs.filter(q=>{const r=rec(q.id); return r&&r.due!=null&&r.due<end;}).length;
       const days=Math.max(1,Math.round((dt-today)/DAY)); const unseen=qs.length-seen.length;
@@ -4070,6 +4090,13 @@ function bankPreview(id){
 }
 
 /* ---------- SETTINGS ---------- */
+// 31/12/2026: meta do UWorld, previsão do Step 1 e datas das provas (as mesmas do Plano) nos Ajustes
+function stSetHTML(st){ const g=uwGoal();
+  const exs=[]; for(const d of discs()) for(const ex of (d.exams||[])) exs.push([d,ex]);
+  return `<div class="field"><span class="flabel">${T2("Meta diária do UWorld","Daily UWorld goal")}</span><div class="chips">${[0,5,10,20,40].map(k=>`<button type="button" class="chip" data-uwg="${k}" aria-pressed="${g===k}">${k?k:T2("Desligada","Off")}</button>`).join("")}</div></div>
+   <div class="field"><span class="flabel">${T2("Step 1 · previsão (mês)","Step 1 · estimate (month)")}</span><div class="row" style="gap:8px;flex-wrap:wrap"><input type="month" data-stprev value="${esc(st.stepPrev||STEP_PREV)}" style="max-width:200px"><button class="btn small" data-act="stepDate">${T2("Data marcada do Step","Booked Step date")}</button></div></div>
+   ${exs.length?`<details class="adv"><summary>${T2("Datas das provas","Exam dates")} · ${exs.filter(([d,ex])=>planExDate(d,ex)!=null).length}/${exs.length}</summary><p class="lede" style="font-size:12.5px;margin:6px 0 8px">${T2("As mesmas do Plano. Valem para a contagem do Início e para a Trilha mínima.","Same as the Plan. Used by the Home countdown.")}</p>
+     ${exs.map(([d,ex])=>{ const k=exKey(d,ex), v=PL().dates[k]||(()=>{ const t=examDate(ex); return t==null?"":new Date(t).toISOString().slice(0,10); })(); return `<label class="sel" style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:4px 0"><span style="font-size:13.5px">${esc(nm(d))} · ${esc(nm(ex))}</span><input type="date" data-pdate="${esc(k)}" value="${esc(v)}"></label>`; }).join("")}</details>`:""}`; }
 function openSettings(){
   const st=set();
   openSheet(`<div class="row" style="justify-content:space-between"><h2>${tr("settings")}</h2><button class="btn small ghost" data-act="closeSheet" aria-label="${T2("Fechar","Close")}">✕</button></div>
@@ -4077,6 +4104,7 @@ function openSettings(){
    <div class="field"><span class="flabel">${tr("theme")}</span><div class="chips">${[["sys",tr("tSys")],["light",tr("tLight")],["dark",tr("tDark")]].map(([k,l])=>`<button type="button" class="chip" data-sett="${k}" aria-pressed="${st.theme===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${T2("Fundo da lição","Lesson background")}</span><div class="chips">${[["sepia",T2("Sépia","Sepia")],["light",T2("Claro","Light")],["dark",T2("Escuro","Dark")],["off",T2("Seguir o tema","Follow theme")]].map(([k,l])=>`<button type="button" class="chip" data-setll="${k}" aria-pressed="${lessonBg()===k}">${l}</button>`).join("")}</div></div>
    <div class="field"><span class="flabel">${tr("font")}</span><div class="chips">${[[0.92,"A−"],[1,"A"],[1.1,"A+"],[1.2,"A++"]].map(([k,l])=>`<button type="button" class="chip" data-setf="${k}" aria-pressed="${Number(st.fs)===k}">${l}</button>`).join("")}</div></div>
+   ${stSetHTML(st)}
    <div class="toggle"><span>${set().lang==="en"?"Focus mode in sessions (hides menus)":"Modo foco nas sessões (esconde menus)"}</span><button type="button" class="switch" role="switch" data-act="toggleFocus" aria-checked="${st.focus!==false}" aria-label="Modo foco"></button></div>
    <div class="toggle annauto-row"><span>${T2("Lição e questão sempre prontas para a caneta (só a caneta escreve; o dedo rola, marca a alternativa e desliza)","Lessons and questions always ready for the pen (only the pen writes; finger scrolls, picks and swipes)")}</span><button type="button" class="switch" role="switch" data-act="toggleAnnAuto" aria-checked="${annPref("auto","0")==="1"}" aria-label="${T2("Lição sempre pronta para a caneta","Lessons always ready for the pen")}"></button></div>
    <div class="row"><button class="btn small" data-act="penTest">🖊 ${T2("Testar S Pen","Test S Pen")}</button></div>
@@ -4703,6 +4731,7 @@ document.addEventListener("click", async e=>{
   const rvc=e.target.closest("article.lesson.review td.rvx"); if(rvc&&!e.target.closest("a")){ rvc.classList.toggle("peek"); return; }
   const pdo=e.target.closest("[data-pdfo]"); if(pdo){ const k=pdo.dataset.pdfo; let v=pdo.dataset.v; if(k==="pri") v=Number(v); if(k==="one") v=v==="true"; set().pdfOpt=Object.assign(pdfOpt(),{[k]:v}); saveProg(); pdfOptSheet(); return; }
   const sll=e.target.closest("[data-setll]"); if(sll){ set().lessonLight=sll.dataset.setll; applyLessonLight(); saveProg(); openSettings(); return; }
+  const ug=e.target.closest("[data-uwg]"); if(ug){ set().uwGoal=Number(ug.dataset.uwg); saveProg(); render(); openSettings(); return; }
   const sf=e.target.closest("[data-setf]"); if(sf){ set().fs=Number(sf.dataset.setf); applyTheme(); saveProg(); openSettings(); return; }
   const gb=e.target.closest("[data-g]"); if(gb&&S.gen){ const k=gb.dataset.g; S.gen[k]= k==="qty"?Number(gb.dataset.v):gb.dataset.v; openGen(); return; }
   const a=e.target.closest("[data-act]"); if(!a) return; const act=a.dataset.act;
@@ -4861,6 +4890,8 @@ document.addEventListener("click", async e=>{
   if(act==="stepDate"){ e.preventDefault(); return openStepDate(); }
   if(act==="stepDateSave"){ const v1=$("#sdS1")?.value||"", v2=$("#sdS2")?.value||""; set().stepDate={s1:v1||undefined,s2:v2||undefined}; saveProg(); closeSheet(); return render(); }
   if(act==="pocket") return startPocket();
+  if(act==="uwGoal") return startUwGoal();
+  if(act==="openSettings"){ e.preventDefault(); return openSettings(); }
   if(act==="bridgeGo") return bridgeGo(S.session&&S.session.bridge);
   if(act==="trgDo") return trgDo();
   if(act==="trgUndo") return trgUndo();
@@ -4909,6 +4940,7 @@ document.addEventListener("click", async e=>{
 });
 document.addEventListener("input", e=>{ const dw=e.target.closest?.("textarea[data-dsw]"); if(dw){ dwSet(dw.dataset.dsw,{t:dw.value}); clearTimeout(dwSave.t); dwSave.t=setTimeout(saveProg,900); return; } if(e.target.id!=="srQ") return; clearTimeout(srRefresh.it); srRefresh.it=setTimeout(()=>{ S.srch.text=e.target.value; srRefresh(); },180); });
 document.addEventListener("change", e=>{
+  const sp=e.target.closest("[data-stprev]"); if(sp){ if(sp.value) set().stepPrev=sp.value; else delete set().stepPrev; saveProg(); render(); return; }
   const di=e.target.closest("[data-pdate]"); if(di){ const P=PL(); if(di.value) P.dates[di.dataset.pdate]=di.value; else delete P.dates[di.dataset.pdate]; saveProg(); render(); return; }
   const ci=e.target.closest("[data-pinc]"); if(ci){ const P=PL(); if(ci.checked) delete P.hide[ci.dataset.pinc]; else P.hide[ci.dataset.pinc]=1; saveProg(); render(); }
 });
